@@ -259,10 +259,10 @@ select{width:100%;font:600 16px Pretendard,-apple-system,sans-serif;padding:13px
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="tMsg"></span><button type="button" id="tUndo" hidden>되돌리기</button></div>
 
 <style>
-.tcol{display:none!important}.nm small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.tcol{display:none!important}.tci{display:none}.nm small.avl{display:block;font-size:13px;color:var(--mute);font-weight:500;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nm small.avl:empty{display:none}.nm small{display:block;font-size:12px;color:var(--mute);font-weight:500}
 @media (min-width:720px){
   #vHome{max-width:1000px;margin:0 auto}
-  #vHome .tcol{display:block!important}#vHome .item .r{display:none}
+  #vHome .tcol{display:block!important}#vHome .tci{display:inline}#vHome .item .r{display:none}
   #vHome .item,#vHome .lhead{grid-template-columns:minmax(0,1.8fr) repeat(3,minmax(0,1fr)) 16px!important}
   #vHome .lhead{display:grid!important;gap:12px;padding:12px 20px;font-size:13px;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line)}
   #vHome .lhead span:not(:first-child),#vHome .item .c{text-align:right}
@@ -423,6 +423,7 @@ const qFor=c=>{const k=resolveCode(c);return k?quotes[k]:null};
 const qv=s=>{const q=qFor(s.d.code);if(!liveCfg().on||!q||q.error)return'';const c=q.diff>0?'up':q.diff<0?'dn':'';return `<span class="r"><b class="qp">${fmt(q.price,0)}</b><small class="${c}">${q.rate>0?'+':''}${q.rate.toFixed(2)}%</small></span>`};
 const tv=s=>{const q=liveCfg().on?qFor(s.d.code):null,ok=q&&!q.error,c=ok?(q.diff>0?'up':q.diff<0?'dn':''):'',ar=ok?(q.diff>0?'▲':q.diff<0?'▼':''):'';
   return `<span class="tcol c"><b>${ok?fmt(q.price,0):'–'}</b></span><span class="tcol c ${c}">${ok?ar+fmt(Math.abs(q.diff),0):'–'}</span><span class="tcol c ${c}">${ok?(q.rate>0?'+':'')+q.rate.toFixed(2)+'%':'–'}</span>`};
+const avLine=m=>m.na?`평단 ${fmt(m.na)}원`:'';
 const isBlank=s=>!(s.d.name||'').trim()&&!num(s.d.avg)&&!num(s.d.qty)&&!(s.d.code||'').trim()&&!(s.d.buys||[]).some(b=>num(b.q)||num(b.p));
 function renderHome(){
   const o=optNow(),ms=S.stocks.map((s,i)=>({i,s,m:metrics(s.d,o)}));
@@ -433,7 +434,7 @@ function renderHome(){
   if(k==='cost')ord.sort((a,b)=>b.m.cost-a.m.cost);
   if(k==='name')ord.sort((a,b)=>nameOf(a.s).localeCompare(nameOf(b.s),'ko'));
   const empty=!ord.length;
-  $('hList').innerHTML=(empty?'':'<div class="lhead tcol"><span>종목</span><span>현재가</span><span>전일 대비</span><span>등락률</span><span></span></div>')+(empty?'<div class="empty">아직 등록한 종목이 없어요<br><button type="button" class="addbig" data-add="1">첫 종목 추가하기</button></div>':ord.map(({i,s})=>`<div class="srow"><button type="button" class="sdel" data-delstock="${i}" aria-label="${esc(nameOf(s))} 삭제"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button><button type="button" class="item${mqW.matches&&i===S.sel?' sel':''}" data-open="${i}"><span class="nm"><b>${esc(nameOf(s))}</b><small class="tcol">${esc((s.d.code||'').replace(/^(NAS|NYS|AMS):/,''))}</small></span>${qv(s)}${tv(s)}<span class="chev" aria-hidden="true">›</span></button></div>`).join(''));window.closeSwipe?.();
+  $('hList').innerHTML=(empty?'':'<div class="lhead tcol"><span>종목</span><span>현재가</span><span>전일 대비</span><span>등락률</span><span></span></div>')+(empty?'<div class="empty">아직 등록한 종목이 없어요<br><button type="button" class="addbig" data-add="1">첫 종목 추가하기</button></div>':ord.map(({i,s,m})=>`<div class="srow"><button type="button" class="sdel" data-delstock="${i}" aria-label="${esc(nameOf(s))} 삭제"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button><button type="button" class="item${mqW.matches&&i===S.sel?' sel':''}" data-open="${i}"><span class="nm"><b>${esc(nameOf(s))}</b><small class="avl"><span class="tci">${esc((s.d.code||'').replace(/^(NAS|NYS|AMS):/,''))}${s.d.code&&m.na?' · ':''}</span>${avLine(m)}</small></span>${qv(s)}${tv(s)}<span class="chev" aria-hidden="true">›</span></button></div>`).join(''));window.closeSwipe?.();
 }
 function show(v){view=v;const w=mqW.matches;$('vHome').hidden=!w&&v!=='home';$('vCalc').hidden=!w&&v!=='calc';$('vSet').hidden=v!=='set';if(v==='home'||w)renderHome();if(!w)window.scrollTo(0,0)}
 mqW.addEventListener?.('change',()=>show(view));
