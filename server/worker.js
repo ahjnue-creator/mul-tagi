@@ -208,7 +208,9 @@ async function chart(code, t, token, env, ctx) {
   const hit = await caches.default.match(key);
   if (hit) return hit.json();
   let pts, extra = {};
-  if (code.includes(':')) {
+  if (code.startsWith('IX:')) {
+    pts = await idxChart(code.slice(3).toLowerCase(), t, token, env);
+  } else if (code.includes(':')) {
     const [excd, sym] = code.split(':');
     pts = t === '1m' ? await usMinutes(excd, sym, token, env) : await usPeriod(excd, sym, t, token, env);
     const q = await overseas(excd, sym, token, env);   // 원화로 바꾸기 위한 환율
@@ -250,6 +252,37 @@ async function oneIndex([key, name, kind, iscd], token, env) {
     const price = N(o.ovrs_nmix_prpr) || spark[spark.length - 1] || 0;
     return { key, name, price, diff: sgn(N(o.ovrs_nmix_prdy_vrss), o.prdy_vrss_sign), rate: sgn(N(o.prdy_ctrt), o.prdy_vrss_sign), spark };
   } catch (e) { return { key, name, error: String(e.message || e) }; }
+}
+const IXMAP = Object.fromEntries(IDX.map(d => [d[0], d]));
+const pick = (r, suf) => { for (const k in r) if (k.endsWith(suf) && N(r[k])) return N(r[k]); return 0; };
+async function idxChart(key, t, token, env) {
+  const d = IXMAP[key]; if (!d) throw new Error('없는 지수예요');
+  const kind = d[2], iscd = d[3];
+  if (t === '1m') {
+    const b = kind === 'kr'
+      ? await kisGet('/uapi/domestic-stock/v1/quotations/inquire-time-indexchartprice', 'FHKUP03500200', { FID_COND_MRKT_DIV_CODE: 'U', FID_ETC_CLS_CODE: '0', FID_INPUT_ISCD: iscd, FID_INPUT_HOUR_1: '60', FID_PW_DATA_INCU_YN: 'Y' }, token, env)
+      : await kisGet('/uapi/overseas-price/v1/quotations/inquire-time-indexchartprice', 'FHKST03030200', { FID_COND_MRKT_DIV_CODE: kind, FID_INPUT_ISCD: iscd, FID_HOUR_CLS_CODE: '0', FID_PW_DATA_INCU_YN: 'Y' }, token, env);
+    let rows = (b.output2 || []).filter(r => r && r.stck_bsop_date && r.stck_cntg_hour).map(r => ({ t: r.stck_bsop_date + String(r.stck_cntg_hour).slice(0, 4), o: pick(r, 'oprc'), h: pick(r, 'hgpr'), l: pick(r, 'lwpr'), c: pick(r, 'prpr'), v: N(r.cntg_vol || r.acml_vol) })).filter(p => p.c > 0);
+    const last = rows.reduce((m, p) => p.t.slice(0, 8) > m ? p.t.slice(0, 8) : m, '');
+    rows = rows.filter(p => p.t.slice(0, 8) === last);
+    const m = new Map(rows.map(p => [p.t, p]));
+    return [...m.values()].sort((a, b) => a.t < b.t ? -1 : 1);
+  }
+  const pages = { D: 3, W: 2, M: 2, Y: 1 }[t];
+  let end = ymd(kstNow()); const rows = new Map();
+  for (let i = 0; i < pages; i++) {
+    const b = kind === 'kr'
+      ? await kisGet('/uapi/domestic-stock/v1/quotations/inquire-daily-indexchartprice', 'FHKUP03500100', { FID_COND_MRKT_DIV_CODE: 'U', FID_INPUT_ISCD: iscd, FID_INPUT_DATE_1: '19800101', FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: t }, token, env)
+      : await kisGet('/uapi/overseas-price/v1/quotations/inquire-daily-chartprice', 'FHKST03030100', { FID_COND_MRKT_DIV_CODE: kind, FID_INPUT_ISCD: iscd, FID_INPUT_DATE_1: '19800101', FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: t }, token, env);
+    const out = (b.output2 || []).filter(r => r && r.stck_bsop_date && pick(r, 'prpr'));
+    if (!out.length) break;
+    let min = '99999999';
+    for (const r of out) { rows.set(r.stck_bsop_date, { t: r.stck_bsop_date, o: pick(r, 'oprc'), h: pick(r, 'hgpr'), l: pick(r, 'lwpr'), c: pick(r, 'prpr'), v: N(r.acml_vol) }); if (r.stck_bsop_date < min) min = r.stck_bsop_date; }
+    if (out.length < 40) break;
+    end = ymd(new Date(Date.UTC(+min.slice(0, 4), +min.slice(4, 6) - 1, +min.slice(6, 8)) - 86400e3));
+    await sleep(60);
+  }
+  return [...rows.values()].sort((a, b) => a.t < b.t ? -1 : 1);
 }
 async function indices(token, env, ctx) {
   const key = 'https://kis-index.cache/v1';
@@ -300,7 +333,7 @@ export default {
     }
     if (url.pathname === '/chart') {
       const c = (url.searchParams.get('code') || '').trim().toUpperCase(), t = url.searchParams.get('t') || 'D';
-      if (!(/^[0-9A-Z]{6}$/.test(c) || /^(NAS|NYS|AMS):[A-Z0-9.\-]{1,12}$/.test(c))) return json({ ok: false, error: '종목코드가 잘못됐어요' }, 400, h);
+      if (!(/^[0-9A-Z]{6}$/.test(c) || /^(NAS|NYS|AMS):[A-Z0-9.\-]{1,12}$/.test(c) || /^IX:[A-Z0-9]{2,12}$/.test(c))) return json({ ok: false, error: '종목코드가 잘못됐어요' }, 400, h);
       if (!['1m', 'D', 'W', 'M', 'Y'].includes(t)) return json({ ok: false, error: '차트 종류가 잘못됐어요' }, 400, h);
       try { return json(await chart(c, t, await getToken(env, ctx), env, ctx), 200, h); }
       catch (e) { return json({ ok: false, error: '차트: ' + String(e.message || e) }, 502, h); }
