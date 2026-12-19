@@ -77,8 +77,8 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 </div>
 <div id="vSet" hidden>
 <style>#vSet{max-width:640px;margin:0 auto}.copy.gear{width:40px;padding:0;display:grid;place-items:center;color:var(--sub)}.sgrp{font-size:13px;color:var(--mute);font-weight:600;margin:18px 6px 0}</style>
-<div class="top"><button class="copy back" id="setBack" type="button">‹ 내 종목</button></div>
-<div class="hhead" style="padding-top:4px"><h1>설정</h1></div>
+<div class="top" hidden><button class="copy back" id="setBack" type="button">‹ 내 종목</button></div>
+<div class="hhead" style="padding-top:12px"><h1>설정</h1></div>
 <section>
   <div class="opt"><div><b>수수료·세금 반영</b><small>매수·매도 수수료와 매도 세금</small></div><label class="sw"><input type="checkbox" id="feeOn" aria-label="수수료·세금 반영"><span></span></label></div>
   <div class="fees" id="fees"><div><div class="g2">
@@ -140,7 +140,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 .stats b{display:block;font-size:18px;font-weight:700;letter-spacing:-.3px;margin-top:2px}
 .up{color:var(--up)!important}.dn{color:var(--dn)!important}
 </style>
-<div class="top"><button class="copy back" id="backBtn" type="button">‹ 전체 종목</button><div><button class="copy" id="copyBtn" type="button">복사</button><button class="copy pri" id="saveBtn" type="button">저장</button></div></div>
+<div class="top" hidden><button class="copy back" id="backBtn" type="button">‹ 전체 종목</button><div><button class="copy" id="copyBtn" type="button">복사</button><button class="copy pri" id="saveBtn" type="button">저장</button></div></div>
 <nav class="chips" id="chips" aria-label="종목 목록"></nav>
 <section class="hero">
   <span class="st"><span class="dot" id="sDot"></span><span id="sTxt">입력 대기 중</span></span>
