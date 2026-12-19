@@ -101,7 +101,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 </section>
 <p class="sgrp">백업 · 복원</p>
 <section>
-  <div class="opt"><div><b>백업 코드 복사</b><small>종목·평단·매수 기록과 설정을 코드 하나로 복사</small></div><button type="button" class="copy pri" id="bkCopy" style="flex:none">복사</button></div>
+  <div class="opt"><div><b>백업 코드 복사</b><small>종목·평단·매수 기록과 설정을 코드 하나로 복사</small></div><div style="display:flex;gap:6px;flex:none"><button type="button" class="copy" id="bkShare">공유</button><button type="button" class="copy pri" id="bkCopy">복사</button></div></div>
   <div class="opt"><div><b>접속 코드도 포함</b><small>켜면 새 앱에서 시세 접속 코드를 다시 안 넣어도 돼요</small></div><label class="sw"><input type="checkbox" id="bkKey" aria-label="접속 코드도 포함"><span></span></label></div>
   <textarea id="bkOut" readonly hidden rows="3" style="width:100%;font-size:12px;border-radius:12px;border:0;background:var(--fill);padding:10px;margin:4px 0 10px;word-break:break-all;color:var(--sub)"></textarea>
   <div style="padding:12px 0 4px"><label for="bkIn" style="display:block;font-size:14px;font-weight:600;margin-bottom:6px">백업 코드로 복원</label>
@@ -326,7 +326,14 @@ const BKP='STOCKCAL1:';
 const b64e=t=>{const u=new TextEncoder().encode(t);let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(b)};
 const b64d=t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)));
 function makeBackup(withKey){const o={...(S.opt||{})};if(!withKey)delete o.liveKey;return BKP+b64e(JSON.stringify({v:1,at:Date.now(),stocks:S.stocks,opt:o,sort:S.sort}))}
-function readBackup(t){t=(t||'').replace(/\s+/g,'');const i=t.indexOf(BKP);if(i<0)throw 0;const d=JSON.parse(b64d(t.slice(i+BKP.length)));if(!Array.isArray(d.stocks))throw 0;return d}
+function readBackup(t){t=String(t||'').normalize('NFKC').replace(/[\s\u200b-\u200d\ufeff]+/g,'');
+  if(!t)throw '붙여 넣은 내용이 없어요';
+  if(/^[\[{]/.test(t)){try{const d=JSON.parse(t);if(Array.isArray(d.stocks))return d}catch(e){}}
+  const i=t.toUpperCase().indexOf('STOCKCAL1:');if(i<0)throw `STOCKCAL1: 로 시작하는 백업 코드가 아니에요 (붙여 넣은 글자 ${t.length}자)`;
+  let body=(t.slice(i+10).match(/^[A-Za-z0-9+/=_-]+/)||[''])[0].replace(/-/g,'+').replace(/_/g,'/').replace(/=+$/,'');
+  body+='==='.slice((body.length+3)%4);
+  let d;try{d=JSON.parse(b64d(body))}catch(e){throw `코드가 중간에 잘린 것 같아요 (${body.length}자). 백업에서 다시 복사해 주세요`}
+  if(!Array.isArray(d.stocks))throw '종목 정보가 없는 코드예요';return d}
 function persist(){try{localStorage.setItem(K2,JSON.stringify(S))}catch(e){}}
 const mqW={matches:false};let view='home';
 function save(){cur().d=fieldsNow();S.opt=optNow();persist();drawChips();if(mqW.matches&&!$('vHome').hidden)renderHome()}
@@ -498,8 +505,10 @@ function addStock(){save();const e=S.stocks.findIndex(x=>!x.d.name?.trim()&&!num
 $('hList').addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-add]');if(!b)return;if(b.dataset.add){if(!cur().d.name&&!num(cur().d.avg)){show('calc');$('name').focus()}else addStock()}else openStock(+b.dataset.open)});
 $('homeAdd').addEventListener('click',addStock);
 $('monoSw').addEventListener('change',()=>{$('stealthOn').checked=$('monoSw').checked;S.opt=optNow();persist();renderHome()});
-$('setBtn').addEventListener('click',()=>{save();show('set')});$('bkCopy').addEventListener('click',async()=>{save();const t=makeBackup($('bkKey').checked),o=$('bkOut');o.value=t;o.hidden=false;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}if(!ok){o.focus();o.select();try{ok=document.execCommand('copy')}catch(e){}}toast(ok?`백업 코드를 복사했어요 · 종목 ${S.stocks.filter(x=>!isBlank(x)).length}개`:'아래 코드를 길게 눌러 전체 복사해 주세요')});
-$('bkRestore').addEventListener('click',()=>{let d;try{d=readBackup($('bkIn').value)}catch(e){toast('백업 코드가 올바르지 않아요');return}
+$('setBtn').addEventListener('click',()=>{save();show('set')});$('bkCopy').addEventListener('click',async()=>{save();const t=makeBackup($('bkKey').checked),o=$('bkOut');o.value=t;o.hidden=false;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}if(!ok){o.readOnly=false;o.focus();o.setSelectionRange(0,t.length);try{ok=document.execCommand('copy')}catch(e){}o.readOnly=true}toast(ok?`백업 코드를 복사했어요 · 종목 ${S.stocks.filter(x=>!isBlank(x)).length}개`:'아래 코드를 길게 눌러 전체 복사해 주세요')});
+$('bkShare').addEventListener('click',async()=>{save();const t=makeBackup($('bkKey').checked);$('bkOut').value=t;$('bkOut').hidden=false;
+  if(navigator.share){try{await navigator.share({text:t})}catch(e){}}else{try{await navigator.clipboard.writeText(t);toast('공유를 지원하지 않아 복사했어요')}catch(e){toast('아래 코드를 길게 눌러 전체 복사해 주세요')}}});
+$('bkRestore').addEventListener('click',()=>{let d;try{d=readBackup($('bkIn').value)}catch(e){toast(typeof e==='string'?e:'백업 코드가 올바르지 않아요');return}
   const n=d.stocks.filter(x=>!isBlank(x)).length,now=S.stocks.filter(x=>!isBlank(x)).length;
   if(!confirm(`지금 종목 ${now}개를 백업의 종목 ${n}개로 바꿀까요?`))return;
   const opt={...(S.opt||{}),...(d.opt||{})};if(!d.opt||!('liveKey' in d.opt))opt.liveKey=(S.opt||{}).liveKey||'';
