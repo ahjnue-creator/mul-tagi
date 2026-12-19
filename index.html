@@ -567,11 +567,14 @@ function suggest(){clearTimeout(sugT);
   hits.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const top=hits.slice(0,60).map(h=>h[2]);
   if(!top.length){info(`'${esc($('name').value.trim())}'에 맞는 종목이 없어요`+(hasUs(master)?'':`<br>미국 종목 목록은 아직 받지 못했어요${usErr?` (${esc(usErr)})`:''}`));if(!hasUs(master)&&!mLoading&&Date.now()-usTry>15000){usTry=Date.now();loadMaster(true).then(()=>{if(document.activeElement===$('name'))suggest()})}return}
   if((top.length===1&&top[0][1]===$('name').value.trim()&&top[0][0]===$('code').value)){box.hidden=true;return}
-  box.innerHTML=`<div class="scount">${hits.length>60?`${hits.length}개 중 60개를 보여드려요. 더 자세히 입력하거나 띄어쓰기로 단어를 더해 보세요`:`검색 결과 ${hits.length}개`}</div>`+top.map(r=>`<button type="button" data-c="${esc(r[0])}" data-n="${esc(r[1])}"><span>${esc(r[1])}</span><small>${esc(r[0].includes(':')?r[0].split(':')[1]:r[0])} · ${r[2]}</small></button>`).join('');box.hidden=false;
+  box.innerHTML=`<div class="scount">${hits.length>60?`${hits.length}개 중 60개를 보여드려요. 더 자세히 입력하거나 띄어쓰기로 단어를 더해 보세요`:`검색 결과 ${hits.length}개`}${document.activeElement===$('name')?' · 키보드를 내려도 목록은 남아 있어요':''}</div>`+top.map(r=>`<button type="button" data-c="${esc(r[0])}" data-n="${esc(r[1])}"><span>${esc(r[1])}</span><small>${esc(r[0].includes(':')?r[0].split(':')[1]:r[0])} · ${r[2]}</small></button>`).join('');box.hidden=false;sizeSug();
 }
 $('name').addEventListener('input',()=>{if(!master){suggest();loadMaster().then(suggest)}else suggest()});
-$('name').addEventListener('focus',()=>{loadMaster().then(()=>{if(document.activeElement===$('name'))suggest()})});
-let sugT;$('name').addEventListener('blur',()=>{sugT=setTimeout(()=>{$('sug').hidden=true},180)});
+function sizeSug(){const box=$('sug');if(box.hidden)return;const vv=window.visualViewport,r=$('name').getBoundingClientRect(),bottom=vv?vv.height+vv.offsetTop:innerHeight;box.style.maxHeight=Math.max(150,bottom-r.bottom-18)+'px'}
+function liftName(){const r=$('name').getBoundingClientRect(),vv=window.visualViewport,top=vv?vv.offsetTop:0;if(r.top-top>90)window.scrollBy({top:r.top-top-70,behavior:'smooth'});setTimeout(sizeSug,350)}
+window.visualViewport?.addEventListener('resize',sizeSug);window.visualViewport?.addEventListener('scroll',sizeSug);
+$('name').addEventListener('focus',()=>{setTimeout(liftName,320);loadMaster().then(()=>{if(document.activeElement===$('name'))suggest()})});
+let sugT;document.addEventListener('pointerdown',e=>{if(!$('sug').hidden&&!e.target.closest('#sug')&&e.target!==$('name'))$('sug').hidden=true});
 $('name').addEventListener('keydown',e=>{if(e.key==='Escape')$('sug').hidden=true});
 $('sug').addEventListener('pointerdown',e=>e.preventDefault());
 $('sug').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('name').value=b.dataset.n;$('code').value=b.dataset.c;$('sug').hidden=true;calc();clearTimeout(qDeb);qDeb=setTimeout(poll,100);toast(`${b.dataset.n}(${b.dataset.c})을(를) 골랐어요`)});
