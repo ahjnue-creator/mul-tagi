@@ -518,7 +518,7 @@ const tv=s=>{const q=liveCfg().on?qFor(s.d.code):null,ok=q&&!q.error,c=ok?(q.dif
   return `<span class="tcol c"><b>${ok?fmt(q.price,0):'–'}</b></span><span class="tcol c ${c}">${ok?ar+fmt(Math.abs(q.diff),0):'–'}</span><span class="tcol c ${c}">${ok?(q.rate>0?'+':'')+q.rate.toFixed(2)+'%':'–'}</span>`};
 const avLine=m=>m.na?`평단 ${fmt(m.na)}원`:'';
 const acLabel=a=>{const m=String(a||'').match(/^(.+) (일반|ISA|연금저축|IRP|CMA)$/);return m?`${m[1]}(${m[2]})`:String(a||'')};
-const BROKERS=['한국투자','키움','미래에셋','삼성','NH투자','KB','신한','토스','카카오페이','하나','대신','기타'],ACT=['일반','ISA','연금저축','IRP','CMA'];
+const BROKERS=['한국투자','키움','미래에셋','삼성','NH투자','KB','신한','토스','카카오페이','하나','대신','나무증권','기타'],ACT=['일반','ISA','연금저축','IRP','CMA'];
 let acOpen=false;
 function drawAcct(){const L=S.accts||[],v=$('acct').value,ch='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:4px;vertical-align:-1px"><path d="M6 9l6 6 6-6"/></svg>';
   if(v&&!acOpen){$('acRow').innerHTML=`<button type="button" class="on" data-acopen="1" aria-label="${esc(acLabel(v))} (계좌 바꾸기)">${esc(acLabel(v))}${ch}</button>`;return}
