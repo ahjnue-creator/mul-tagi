@@ -750,6 +750,7 @@ function renderLive(){
   $('liveState').textContent=!c.on?'':qErr?qErr:qT?`연결됨 · ${hm(qT)} 갱신`:'연결 중…';
   if(!c.on||!code){box.hidden=true;return}
   box.hidden=false;
+  if(!q&&!qErr){$('lp').innerHTML=`<span style="display:flex;align-items:center;gap:10px;min-height:36px;color:var(--mute)"><span class="qspin" style="width:20px;height:20px;border-width:2.5px;animation-delay:-${Date.now()%800}ms" aria-hidden="true"></span>시세를 불러오는 중이에요</span>`;$('lm').textContent='';$('lt').innerHTML='';return}
   if(!q||q.error){$('lp').innerHTML=`<b>–</b><span style="color:var(--mute)">${esc(q?.error||qErr||'시세를 불러오는 중이에요')}</span>`;$('lm').textContent='';$('lt').innerHTML='';return}
   const cl=q.diff>0?'up':q.diff<0?'dn':'',ar=q.diff>0?'▲':q.diff<0?'▼':'';
   $('lp').innerHTML=`<b class="${cl}">${fmt(q.price,0)}원</b><span class="${cl}">${ar}${fmt(Math.abs(q.diff),0)} (${q.rate>0?'+':''}${q.rate.toFixed(2)}%)</span>`;
