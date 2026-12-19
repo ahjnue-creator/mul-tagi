@@ -31,7 +31,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script>try{if(localStorage.getItem('mulTagi.lock'))document.documentElement.classList.add('locked')}catch(e){}</script>
+<script>document.documentElement.classList.add('glass');try{if(localStorage.getItem('mulTagi.lock'))document.documentElement.classList.add('locked')}catch(e){}</script>
 </head>
 <body>
 <main>
@@ -276,6 +276,16 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 </style>
 <style>
 html.locked main{visibility:hidden}
+html.glass body{background:var(--bg)}
+html.glass body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(45% 32% at 12% 10%,light-dark(rgba(49,130,246,.24),rgba(49,130,246,.30)),transparent 70%),radial-gradient(40% 30% at 92% 42%,light-dark(rgba(49,130,246,.16),rgba(49,130,246,.22)),transparent 70%),radial-gradient(50% 36% at 25% 85%,light-dark(rgba(49,130,246,.14),rgba(49,130,246,.20)),transparent 70%)}
+html.glass.mono body::before{filter:grayscale(1)}
+html.glass .sum,html.glass .gcard,html.glass section,html.glass #hList .empty{background:color-mix(in srgb,var(--card) 58%,transparent)!important;-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid color-mix(in srgb,var(--card) 75%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 45%,transparent),0 6px 24px rgba(0,0,0,.05)}
+html.glass .item,html.glass .srow.lift .item{background:transparent!important}
+html.glass .srow.reveal .item,html.glass .item.drag{background:color-mix(in srgb,var(--card) 92%,transparent)!important}
+html.glass .fab,html.glass .chip:not(.on){background:color-mix(in srgb,var(--card) 55%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid color-mix(in srgb,var(--card) 75%,transparent)}
+html.glass .toast{background:light-dark(rgba(51,61,75,.78),rgba(242,244,246,.82));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+html.glass input,html.glass select,html.glass textarea{background:color-mix(in srgb,var(--fill) 70%,transparent)}
+html.glass .acsh>div,html.glass .lock{background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
 #tourTag{flex:none;width:auto!important;min-height:0;height:22px;padding:0 9px;margin-left:8px;border-radius:11px;background:var(--card);color:var(--mute);font-size:11px;font-weight:600;vertical-align:middle}.hhead h1{display:flex;align-items:center}
 [hidden]{display:none!important}
 .lock{position:fixed;inset:0;z-index:50;background:var(--card);display:flex;justify-content:center;overflow:auto}
