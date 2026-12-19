@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -31,7 +31,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script>document.documentElement.classList.add('glass');try{if(localStorage.getItem('mulTagi.lock'))document.documentElement.classList.add('locked')}catch(e){}</script>
+<script>['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));document.documentElement.classList.add('glass');try{if(localStorage.getItem('mulTagi.lock'))document.documentElement.classList.add('locked')}catch(e){}</script>
 </head>
 <body>
 <main>
@@ -278,6 +278,7 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 .toast button{min-height:32px;padding:0 4px;background:transparent;color:#64a8ff;font-size:15px}
 </style>
 <style>
+html,body{touch-action:pan-x pan-y}
 html.locked main{visibility:hidden}
 html.glass{--gbg:light-dark(#e3e6ea,#16181b);background:var(--gbg)}html.glass body,html.glass .lock{background:var(--gbg)}html.glass.mono{--gbg:light-dark(#eceef1,#121214)}
 
