@@ -151,8 +151,8 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
   </div>
   <div id="usBox" hidden>
     <div class="g2" style="margin-top:12px"><div><label for="usdAvg">달러 평단 ($) · 선택</label><input id="usdAvg" inputmode="decimal" placeholder="$0.00"></div>
-    <div><label for="fx">적용 환율 (원)</label><input id="fx" inputmode="decimal" placeholder="실시간"></div></div>
-    <p class="hint" style="margin-top:8px">달러 평단을 넣으면 수익을 주가와 환율로 나눠 보여드려요. 환율 칸을 비우면 실시간 환율을 써요.</p>
+    <div id="fxBox"><label for="fx">적용 환율 (원)</label><input id="fx" inputmode="decimal" placeholder="실시간"></div></div>
+    <p class="hint" style="margin-top:8px">달러 평단을 넣으면 수익을 주가와 환율로 나눠 보여드려요. 매수·매도 가격은 원화로 넣어 주세요.</p>
   </div>
 </section>
 
@@ -332,12 +332,12 @@ function select(i){save();S.sel=i;applyStock(cur().d);drawChips();$('chips').chi
 
 const isUS=c=>(resolveCode(c)||'').includes(':');
 const fxOf=(d,code)=>num(d?.fx)||qFor(code)?.fx||0;
-function drawRows(){const us=isUS($('code').value);if(us)buys.forEach(b=>{if(!b.p&&!b.cur)b.cur='USD'});
+function drawRows(){const us=isUS($('code').value);
   $('buys').innerHTML=buys.map((b,i)=>{const sl=b.t==='s';return `<div class="row">
     <div class="rh"><span class="dot" id="bd${i}"></span><b>${i+1}차 ${sl?'매도':'매수'}</b>
     <div class="seg" role="group" aria-label="${i+1}차 종류"><button type="button" data-seg="${i}" data-t="b" class="${sl?'':'on'}">매수</button><button type="button" data-seg="${i}" data-t="s" class="${sl?'on':''}">매도</button></div>
     <button type="button" class="del" data-del="${i}" aria-label="${i+1}차 삭제">✕</button></div>
-    <div class="g2"><div><label for="bp${i}">${sl?'매도가':'매수가'}${us?` <button type="button" class="curb" data-cur="${i}">${b.cur==='USD'?'$ 달러':'원화'} ⇄</button>`:''}</label><input id="bp${i}" data-i="${i}" data-k="p" inputmode="decimal" placeholder="${us&&b.cur==='USD'?'$0.00':'0원'}"></div>
+    <div class="g2"><div><label for="bp${i}">${sl?'매도가':'매수가'}${us&&b.cur==='USD'?` <button type="button" class="curb" data-cur="${i}">$ 달러 → 원화로</button>`:''}</label><input id="bp${i}" data-i="${i}" data-k="p" inputmode="decimal" placeholder="${us&&b.cur==='USD'?'$0.00':'0원'}"></div>
     <div><label for="bq${i}">${sl?'매도 수량':'수량'}</label><input id="bq${i}" data-i="${i}" data-k="q" inputmode="decimal" placeholder="0주"></div></div>
     <small class="rinfo" id="ri${i}"></small></div>`}).join('');
   buys.forEach((b,i)=>{b.p=group(b.p);b.q=group(b.q);$('bp'+i).value=b.p;$('bq'+i).value=b.q});
@@ -349,7 +349,7 @@ function calc(){
   $('fees').classList.toggle('open',on);
   let cost=avg*qty,tq=qty,bought=0,sold=0,real=0,altC=cost,altQ=qty,spent=0,proc=0;
   const us=isUS($('code').value),fxNow=fxOf({fx:$('fx').value},$('code').value),uAvg0=us?num($('usdAvg').value):0;let uCost=uAvg0*qty;
-  $('usBox').hidden=!us;$('fx').placeholder=qFor($('code').value)?.fx?`${fmt(qFor($('code').value).fx,2)} (실시간)`:'실시간';
+  $('usBox').hidden=!us;$('fxBox').hidden=!buys.some(b=>b.cur==='USD');$('fx').placeholder=qFor($('code').value)?.fx?`${fmt(qFor($('code').value).fx,2)} (실시간)`:'실시간';
   buys.forEach((b,i)=>{
     const usdRow=us&&b.cur==='USD',q0=num(b.q),pu=num(b.p),p=usdRow?pu*fxNow:pu,sl=b.t==='s',ri=$('ri'+i);let ok=q0>0&&p>0,msg='',cls='rinfo';
     if(!ok&&(b.p||b.q))msg=usdRow&&pu&&!fxNow?'환율을 알 수 없어요. 실시간 시세를 켜거나 적용 환율을 넣어 주세요':!pu?'가격을 입력해 주세요':'수량을 입력해 주세요';
@@ -411,8 +411,8 @@ $('chips').addEventListener('click',e=>{
 });
 $('buys').addEventListener('input',e=>{const t=e.target;if(t.dataset.i){commas(t);buys[t.dataset.i][t.dataset.k]=t.value;calc()}});
 $('buys').addEventListener('click',e=>{const cb=e.target.closest('[data-cur]');if(cb){const r=buys[+cb.dataset.cur];r.cur=r.cur==='USD'?undefined:'USD';drawRows();calc();return}const g=e.target.closest('[data-seg]');if(g){const r=buys[+g.dataset.seg],t=g.dataset.t==='s'?'s':undefined;if(r.t!==t){r.t=t;drawRows();calc()}return}const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del,prev=fieldsNow();buys.splice(i,1);if(!buys.length)buys=[{p:'',q:''}];drawRows();calc();toast(`${i+1}차 매수를 삭제했어요`,()=>applyStock(prev))});
-$('addBtn').addEventListener('click',()=>{buys.push({p:'',q:'',...(isUS($('code').value)?{cur:'USD'}:{})});drawRows();calc();$('bp'+(buys.length-1)).focus();toast(`${buys.length}차 매수를 추가했어요`)});
-$('addSell').addEventListener('click',()=>{const empty=buys.length===1&&!buys[0].p&&!buys[0].q;if(empty)buys[0].t='s';else buys.push({p:'',q:'',t:'s',...(isUS($('code').value)?{cur:'USD'}:{})});drawRows();calc();$('bq'+(buys.length-1)).focus();toast(`${buys.length}차 매도를 추가했어요. 다시 살 거면 아래에 매수를 추가하세요`)});
+$('addBtn').addEventListener('click',()=>{buys.push({p:'',q:''});drawRows();calc();$('bp'+(buys.length-1)).focus();toast(`${buys.length}차 매수를 추가했어요`)});
+$('addSell').addEventListener('click',()=>{const empty=buys.length===1&&!buys[0].p&&!buys[0].q;if(empty)buys[0].t='s';else buys.push({p:'',q:'',t:'s'});drawRows();calc();$('bq'+(buys.length-1)).focus();toast(`${buys.length}차 매도를 추가했어요. 다시 살 거면 아래에 매수를 추가하세요`)});
 [...PF,...OF].forEach(i=>$(i).addEventListener('input',e=>{if(M.has(i))commas(e.target);if(i==='code'){e.target.value=e.target.value.replace(/[^0-9a-z:.\-]/gi,'').toUpperCase().slice(0,16);drawRows()}calc()}));
 C.forEach(i=>$(i).addEventListener('change',()=>{calc();toast(($(i).closest('.opt').querySelector('b').textContent)+($(i).checked?' 켰어요':' 껐어요'))}));
 $('resetBtn').addEventListener('click',()=>{const prev=fieldsNow();applyStock({name:prev.name});toast(`${nameOf(cur())} 입력값을 지웠어요`,()=>applyStock(prev))});
