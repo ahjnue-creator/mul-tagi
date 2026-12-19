@@ -73,7 +73,7 @@ async function price(code, token, env) {
     },
   });
   const b = await r.json().catch(() => ({}));
-  if (b.rt_cd !== '0' || !b.output) return { error: b.msg1 || `HTTP ${r.status}` };
+  if (b.rt_cd !== '0' || !b.output) return { error: b.msg1 || `HTTP ${r.status}`, code: b.msg_cd || '' };
   const o = b.output, n = k => Number(o[k]);
   return {
     price: n('stck_prpr'), diff: n('prdy_vrss'), rate: n('prdy_ctrt'), sign: o.prdy_vrss_sign,
@@ -97,13 +97,24 @@ async function overseas(excd, sym, token, env) {
     },
   });
   const b = await r.json().catch(() => ({}));
-  if (b.rt_cd !== '0' || !b.output) return { error: b.msg1 || `HTTP ${r.status}` };
+  if (b.rt_cd !== '0' || !b.output) return { error: b.msg1 || `HTTP ${r.status}`, code: b.msg_cd || '' };
   const o = b.output, n = k => Number(o[k]) || 0;
   const last = n('last'), base = n('base'), fx = n('t_rate') || n('p_rate');
   if (!last) return { error: '시세가 없어요' };
   const diffUsd = base ? last - base : 0, rate = base ? diffUsd / base * 100 : 0;
   const krw = n('t_xprc') || last * fx;
   return { cur: 'USD', price: krw, diff: diffUsd * fx, rate, usd: last, diffUsd, fx, base };
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 초당 호출 제한(EGW00201)에 걸리면 잠깐 쉬었다가 두 번까지 다시 시도
+async function withRetry(fn) {
+  let r = await fn();
+  for (let i = 0; i < 2 && r.error && /EGW00201|초당/.test(`${r.code} ${r.error}`); i++) {
+    await sleep(300 + i * 300);
+    r = await fn();
+  }
+  return r;
 }
 
 export default {
@@ -142,8 +153,9 @@ export default {
     try {
       const token = await getToken(env, ctx);
       const items = {};
-      for (const c of codes) {          // 초당 호출 제한을 피하려고 하나씩 차례로 조회
-        items[c] = c.includes(':') ? await overseas(...c.split(':'), token, env) : await price(c, token, env);
+      for (const [i, c] of codes.entries()) {   // 초당 호출 제한을 피하려고 하나씩 차례로, 간격을 두고 조회
+        if (i) await sleep(60);
+        items[c] = await withRetry(() => c.includes(':') ? overseas(...c.split(':'), token, env) : price(c, token, env));
       }
       return json({ ok: true, t: Date.now(), items }, 200, h);
     } catch (e) {

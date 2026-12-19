@@ -482,7 +482,7 @@ async function poll(){
   const codes=[...new Set(S.stocks.map(s=>resolveCode(s.d.code)).filter(Boolean))];
   if(c.url&&c.key&&codes.length&&!document.hidden){
     try{const r=await fetch(`${c.url}/price?codes=${codes.join(',')}`,{headers:{'X-Access-Code':c.key}});const b=await r.json();
-      if(b.ok){quotes={...quotes,...b.items};qT=b.t;qErr=''}else qErr=b.error||'시세를 받지 못했어요'}
+      if(b.ok){for(const [k,v] of Object.entries(b.items||{})){if(v&&!v.error)quotes[k]={...v,at:b.t};else if(!quotes[k]||quotes[k].error)quotes[k]=v}qT=b.t;qErr=''}else qErr=b.error||'시세를 받지 못했어요'}
     catch(e){qErr='중계 서버에 연결하지 못했어요'}
   }else if(!c.url||!c.key)qErr='서버 주소와 접속 코드를 넣어 주세요';else if(!codes.length)qErr='종목코드를 넣은 종목이 없어요';
   renderLive();if(!$('vHome').hidden)renderHome();
