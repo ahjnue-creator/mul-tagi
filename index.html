@@ -309,7 +309,7 @@ $('tUndo').addEventListener('click',()=>{undoFn&&undoFn();undoFn=null;$('toast')
 
 const stCol={up:'var(--up)',dn:'var(--dn)',eq:'var(--mute)'};
 function drawChips(){
-  $('chips').innerHTML=S.stocks.map((s,i)=>`<button type="button" class="chip${i===S.sel?' on':''}" data-s="${i}"><span class="dot" style="background:${stCol[s.st]||'var(--line)'}"></span><em>${esc(nameOf(s))}</em></button>`).join('')+'<button type="button" class="chip addc" id="addStock">+ 종목 추가</button>';
+  $('chips').innerHTML=S.stocks.map((s,i)=>(i!==S.sel&&isBlank(s))?'':`<button type="button" class="chip${i===S.sel?' on':''}" data-s="${i}"><span class="dot" style="background:${stCol[s.st]||'var(--line)'}"></span><em>${esc(nameOf(s))}</em></button>`).join('')+'<button type="button" class="chip addc" id="addStock">+ 종목 추가</button>';
 }
 function select(i){save();S.sel=i;applyStock(cur().d);drawChips();$('chips').children[i]?.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'})}
 
@@ -409,15 +409,16 @@ function metrics(d,o){
 const qv=s=>{const q=quotes[(s.d.code||'').toUpperCase()];if(!liveCfg().on||!q||q.error)return'';const c=q.diff>0?'up':q.diff<0?'dn':'';return `<span class="r"><b class="qp">${fmt(q.price,0)}</b><small class="${c}">${q.rate>0?'+':''}${q.rate.toFixed(2)}%</small></span>`};
 const tv=s=>{const q=liveCfg().on?quotes[(s.d.code||'').toUpperCase()]:null,ok=q&&!q.error,c=ok?(q.diff>0?'up':q.diff<0?'dn':''):'',ar=ok?(q.diff>0?'▲':q.diff<0?'▼':''):'';
   return `<span class="tcol c"><b>${ok?fmt(q.price,0):'–'}</b></span><span class="tcol c ${c}">${ok?ar+fmt(Math.abs(q.diff),0):'–'}</span><span class="tcol c ${c}">${ok?(q.rate>0?'+':'')+q.rate.toFixed(2)+'%':'–'}</span>`};
+const isBlank=s=>!(s.d.name||'').trim()&&!num(s.d.avg)&&!num(s.d.qty)&&!(s.d.code||'').trim()&&!(s.d.buys||[]).some(b=>num(b.q)||num(b.p));
 function renderHome(){
   const o=optNow(),ms=S.stocks.map((s,i)=>({i,s,m:metrics(s.d,o)}));
   const C0=ms.reduce((t,x)=>t+x.m.cost,0),RL=ms.reduce((t,x)=>t+(x.m.real||0),0),n=ms.filter(x=>x.m.na).length;
   const k='manual';document.querySelectorAll('#sorts button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-  const ord=[...ms];
+  const ord=ms.filter(x=>!isBlank(x.s));
   if(k==='rate')ord.sort((a,b)=>(a.m.chg??1e9)-(b.m.chg??1e9));
   if(k==='cost')ord.sort((a,b)=>b.m.cost-a.m.cost);
   if(k==='name')ord.sort((a,b)=>nameOf(a.s).localeCompare(nameOf(b.s),'ko'));
-  const empty=ms.every(x=>!x.m.na&&!x.s.d.name);
+  const empty=!ord.length;
   $('hList').innerHTML=(empty?'':'<div class="lhead tcol"><span>종목</span><span>현재가</span><span>전일 대비</span><span>등락률</span><span></span></div>')+(empty?'<div class="empty">아직 등록한 종목이 없어요<br><button type="button" class="addbig" data-add="1">첫 종목 추가하기</button></div>':ord.map(({i,s})=>`<div class="srow"><button type="button" class="sdel" data-delstock="${i}" aria-label="${esc(nameOf(s))} 삭제">삭제</button><button type="button" class="item${mqW.matches&&i===S.sel?' sel':''}" data-open="${i}"><span class="nm"><b>${esc(nameOf(s))}</b><small class="tcol">${esc(s.d.code||'')}</small></span>${qv(s)}${tv(s)}<span class="chev" aria-hidden="true">›</span></button></div>`).join(''));window.closeSwipe?.();
 }
 function show(v){view=v;const w=mqW.matches;$('vHome').hidden=!w&&v!=='home';$('vCalc').hidden=!w&&v!=='calc';$('vSet').hidden=v!=='set';if(v==='home'||w)renderHome();if(!w)window.scrollTo(0,0)}
