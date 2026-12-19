@@ -262,7 +262,7 @@ html.locked main{visibility:hidden}
 [hidden]{display:none!important}
 .lock{position:fixed;inset:0;z-index:50;background:var(--card);display:flex;justify-content:center;overflow:auto}
 .lk{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 64px) 24px calc(env(safe-area-inset-bottom) + 24px);min-height:100%}
-.lk .ic{width:64px;height:64px;border-radius:18px;background:var(--blue);display:grid;place-items:center;margin-bottom:22px;flex:none}
+.lk .ic{width:64px;height:64px;border-radius:15px;display:block;object-fit:cover;margin-bottom:22px;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .lk p.hint2{color:var(--blue);font-weight:600}
 .lk h1{font-size:22px;font-weight:700;margin:0 0 8px;text-align:center;letter-spacing:-.4px}.lk p{color:var(--mute);margin:0;font-size:15px;text-align:center;min-height:1.5em}.lk p.err{color:var(--up)}
 .lk .dots{display:flex;gap:16px;margin:34px 0 auto;padding-bottom:28px}.lk .dots i{width:16px;height:16px;border-radius:50%;background:var(--line);transition:background .12s}.lk .dots i.on{background:var(--blue)}
@@ -280,7 +280,7 @@ html.locked main{visibility:hidden}
 select{width:100%;font:600 16px Pretendard,-apple-system,sans-serif;padding:13px 14px;border:0;border-radius:14px;background:var(--fill);color:var(--ink)}
 </style>
 <div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-label="잠금 화면"><div class="lk">
-  <div class="ic"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 5 C 14 10, 8 16, 8 21 A9 9 0 0 0 26 21 C26 16, 20 10, 17 5Z" fill="#fff"/></svg></div>
+  <img class="ic" src="icon-192.png" alt="" width="64" height="64">
   <div id="lkMain" style="display:contents">
     <h1 id="lkT">비밀번호를 입력해 주세요</h1><p id="lkS">물타기 계산기</p>
     <div class="dots" id="lkD"><i></i><i></i><i></i><i></i><i></i><i></i></div>
