@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="물타기">
+<title>물타기 계산기</title>
+<meta name="claude:search" content="주식 종목 물타기(추가 매수) 평균단가 계산기. 보유 평단과 수량, 여러 차수의 추가 매수를 넣으면 새 평균단가, 총 매수금액, 현재가 기준 손익과 본전 가격을 보여주고, 목표 평단에 필요한 수량을 역산합니다. 수수료·세금 반영과 소수점 수량 토글, 수익·손실 상태 점, 되돌리기 토스트가 있습니다. 밝은 회색 바탕에 흰 카드와 파란 포인트의 모바일 금융앱 스타일입니다.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#f2f4f6">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f4f6,#101013);--card:light-dark(#fff,#1d1d22);--ink:light-dark(#191f28,#f9fafb);--sub:light-dark(#4e5968,#b0b8c1);--mute:light-dark(#8b95a1,#6b7684);--line:light-dark(#e5e8eb,#2c2c35);--fill:light-dark(#f2f4f6,#2a2a32);--blue:#3182f6;--blue2:light-dark(#e8f3ff,#1b2a44);--up:#f04452;--dn:#3182f6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-font-smoothing:antialiased}
+main{max-width:560px;margin:0 auto;padding:12px 16px 120px}
+section{background:var(--card);border-radius:24px;padding:22px 20px;margin-top:12px}
+h2{font-size:18px;font-weight:700;margin:0 0 16px;letter-spacing:-.3px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:6px;font-weight:500}
+input{width:100%;font:600 17px Pretendard,-apple-system,sans-serif;padding:13px 14px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);text-align:right;transition:box-shadow .15s}
+input::placeholder{color:var(--mute);font-weight:500}
+input:focus{outline:0;box-shadow:inset 0 0 0 2px var(--blue)}
+button{font:600 16px Pretendard,-apple-system,sans-serif;min-height:48px;border-radius:14px;border:0;cursor:pointer;transition:transform .1s,background .15s}
+button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 4px}
+.top h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.4px}
+.copy{background:var(--card);color:var(--sub);min-height:38px;padding:0 14px;font-size:14px;border-radius:12px}
+.hero{padding:24px 20px 20px}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--sub);background:var(--fill);padding:6px 11px 6px 9px;border-radius:99px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute);position:relative;flex:none}
+.dot.live::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{to{transform:scale(2.6);opacity:0}}
+.big{font-size:40px;line-height:1.1;font-weight:700;letter-spacing:-1px;margin:14px 0 4px}
+.chg{font-size:15px;font-weight:600;color:var(--sub)}
+.scale{position:relative;height:56px;margin:22px 6px 6px}
+.track{position:absolute;left:0;right:0;top:24px;height:6px;border-radius:3px;background:var(--fill)}
+.fillbar{position:absolute;top:24px;height:6px;border-radius:3px;background:var(--blue2)}
+.tick{position:absolute;top:18px;transform:translateX(-50%);text-align:center;font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap;transition:left .35s cubic-bezier(.2,.8,.2,1)}
+.tick i{display:block;width:18px;height:18px;margin:0 auto 4px;border-radius:50%;background:var(--card);border:3px solid var(--mute)}
+.tick.new i{border-color:var(--blue);background:var(--blue)}.tick.new{color:var(--blue);z-index:2}
+.tick.cur i{border-color:var(--ink)}.tick.cur{color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.stats span{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.stats b{display:block;font-size:18px;font-weight:700;letter-spacing:-.3px;margin-top:2px}
+.up{color:var(--up)!important}.dn{color:var(--dn)!important}
+</style>
+<div class="top"><h1>물타기 계산기</h1><button class="copy" id="copyBtn" type="button">결과 복사</button></div>
+<section class="hero">
+  <span class="st"><span class="dot" id="sDot"></span><span id="sTxt">입력 대기 중</span></span>
+  <div class="big" id="oNew">–</div>
+  <div class="chg" id="oChg">현재 보유 정보를 입력해 주세요</div>
+  <div class="scale" id="scale"><div class="track"></div><div class="fillbar" id="fillbar"></div></div>
+  <div class="stats">
+    <div><span>총 보유 수량</span><b id="oQty">–</b></div>
+    <div><span>총 매수 금액</span><b id="oCost">–</b></div>
+    <div><span>평가손익</span><b id="oPL">–</b></div>
+    <div><span id="oBEl">본전 가격</span><b id="oBE">–</b></div>
+  </div>
+</section>
+
+<section>
+  <h2>현재 보유</h2>
+  <div class="g2">
+    <div><label for="avg">평균단가</label><input id="avg" inputmode="decimal" placeholder="0원"></div>
+    <div><label for="qty">보유 수량</label><input id="qty" inputmode="decimal" placeholder="0주"></div>
+  </div>
+  <div style="margin-top:12px"><label for="cur">현재가</label><input id="cur" inputmode="decimal" placeholder="0원"></div>
+</section>
+
+<style>
+.row{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:end;margin-bottom:12px;animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}}
+.row .dot{margin-bottom:20px;justify-self:center}.row .dot.on{background:var(--blue)}
+.row .del{min-height:48px;padding:0;background:transparent;color:var(--mute);font-size:18px}
+.add{width:100%;background:var(--blue2);color:var(--blue);margin-top:4px}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0;line-height:1.5}
+</style>
+<section>
+  <h2>추가 매수</h2>
+  <div id="buys"></div>
+  <button class="add" id="addBtn" type="button">+ 매수 추가</button>
+  <p class="hint">가격을 비우면 현재가로 계산해요. 파란 점은 계산에 들어간 줄이에요.</p>
+</section>
+
+<style>
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.opt+.opt{border-top:1px solid var(--line)}
+.opt b{display:block;font-size:16px;font-weight:600}.opt small{font-size:13px;color:var(--mute)}
+.sw{position:relative;flex:none;width:52px;height:32px}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;border-radius:99px;background:light-dark(#d1d6db,#3a3a44);transition:background .2s}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .22s cubic-bezier(.3,1.4,.5,1)}
+.sw input:checked+span{background:var(--blue)}.sw input:checked+span::after{transform:translateX(20px)}
+.sw input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+.fees{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s}.fees>div{overflow:hidden}
+.fees.open{grid-template-rows:1fr}.fees .g2{padding:4px 0 12px}
+</style>
+<section>
+  <h2>계산 옵션</h2>
+  <div class="opt"><div><b>수수료·세금 반영</b><small>매수·매도 수수료와 매도 세금</small></div><label class="sw"><input type="checkbox" id="feeOn" aria-label="수수료·세금 반영"><span></span></label></div>
+  <div class="fees" id="fees"><div><div class="g2">
+    <div><label for="fee">수수료 (%)</label><input id="fee" inputmode="decimal" placeholder="0.015"></div>
+    <div><label for="tax">매도 세금 (%)</label><input id="tax" inputmode="decimal" placeholder="0.20"></div>
+  </div><p class="hint" style="margin:0 0 8px">기본값은 예시예요. 쓰는 증권사와 시장에 맞게 고쳐 주세요.</p></div></div>
+  <div class="opt"><div><b>소수점 수량</b><small>목표 평단 역산을 소수점 단위로</small></div><label class="sw"><input type="checkbox" id="fracOn" aria-label="소수점 수량"><span></span></label></div>
+</section>
+
+<style>
+.res{margin-top:14px;padding:16px;border-radius:16px;background:var(--fill);font-size:15px;color:var(--sub);line-height:1.6}
+.res b{color:var(--blue);font-size:22px;font-weight:700}
+.res .st{margin-bottom:8px;background:var(--card)}
+.reset{width:100%;background:var(--fill);color:var(--sub);margin-top:12px}
+</style>
+<section>
+  <h2>목표 평단 역산</h2>
+  <div class="g2">
+    <div><label for="tgt">목표 평균단가</label><input id="tgt" inputmode="decimal" placeholder="0원"></div>
+    <div><label for="tp">매수 가격</label><input id="tp" inputmode="decimal" placeholder="현재가"></div>
+  </div>
+  <div class="res" id="oTgt"></div>
+</section>
+<button class="reset" id="resetBtn" type="button">모두 지우기</button>
+<p class="hint" style="padding:0 4px">홈 화면에 추가하기: 사파리에서 이 페이지를 열고 공유 버튼 → ‘홈 화면에 추가’. 입력값은 이 기기에만 저장돼요.</p>
+</main>
+
+<style>
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;background:light-dark(#333d4b,#f2f4f6);color:light-dark(#fff,#191f28);padding:14px 18px;border-radius:16px;font-size:15px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.2);transition:.25s cubic-bezier(.2,.8,.2,1);width:max-content;max-width:calc(100% - 32px);z-index:9}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{min-height:32px;padding:0 4px;background:transparent;color:#64a8ff;font-size:15px}
+</style>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="tMsg"></span><button type="button" id="tUndo" hidden>되돌리기</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const K='mulTagi.v1',F=['avg','qty','cur','tgt','tp','fee','tax'],C=['feeOn','fracOn'];
+const num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:0};
+const fmt=(n,d)=>n.toLocaleString('ko-KR',{maximumFractionDigits:d??(Math.abs(n)<100?2:0)});
+const pct=n=>(n>0?'+':'')+n.toFixed(2)+'%';
+let buys=[{p:'',q:''}],summary='';
+const M=new Set(['avg','qty','cur','tgt','tp']);
+const group=v=>{let s=String(v).replace(/[^\d.]/g,'');const k=s.indexOf('.');if(k>=0)s=s.slice(0,k+1)+s.slice(k+1).replace(/\./g,'');const [a,b]=s.split('.');const i=(a||'').replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,',');return b===undefined?i:(i||'0')+'.'+b};
+function commas(el){const v=el.value,pos=el.selectionStart??v.length,before=v.slice(0,pos).replace(/[^\d.]/g,'').length,out=group(v);if(out===v)return;el.value=out;let n=0,c=0;while(c<out.length&&n<before){if(/[\d.]/.test(out[c]))n++;c++}try{el.setSelectionRange(c,c)}catch(e){}}
+
+const state=()=>{const s={buys:buys.map(b=>({...b}))};F.forEach(i=>s[i]=$(i).value);C.forEach(i=>s[i]=$(i).checked);return s};
+const apply=s=>{F.forEach(i=>$(i).value=M.has(i)?group(s[i]??''):(s[i]??''));C.forEach(i=>$(i).checked=!!s[i]);buys=s.buys?.length?s.buys.map(b=>({...b})):[{p:'',q:''}];drawRows();calc()};
+function save(){try{localStorage.setItem(K,JSON.stringify(state()))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(K)||'null')}catch(e){return null}}
+
+let tt,undoFn;
+function toast(msg,undo){$('tMsg').textContent=msg;undoFn=undo;$('tUndo').hidden=!undo;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),undo?4000:2200)}
+$('tUndo').addEventListener('click',()=>{undoFn&&undoFn();undoFn=null;$('toast').classList.remove('show')});
+
+function drawRows(){
+  $('buys').innerHTML=buys.map((b,i)=>`<div class="row">
+    <span class="dot" id="bd${i}"></span>
+    <div><label for="bp${i}">${i+1}차 매수가</label><input id="bp${i}" data-i="${i}" data-k="p" inputmode="decimal" placeholder="현재가"></div>
+    <div><label for="bq${i}">수량</label><input id="bq${i}" data-i="${i}" data-k="q" inputmode="decimal" placeholder="0주"></div>
+    <button type="button" class="del" data-del="${i}" aria-label="${i+1}차 삭제">✕</button></div>`).join('');
+  buys.forEach((b,i)=>{b.p=group(b.p);b.q=group(b.q);$('bp'+i).value=b.p;$('bq'+i).value=b.q});
+}
+
+function calc(){
+  const avg=num($('avg').value),qty=num($('qty').value),cur=num($('cur').value);
+  const on=$('feeOn').checked,f=on?num($('fee').value||'0.015')/100:0,tx=on?num($('tax').value||'0.20')/100:0;
+  $('fees').classList.toggle('open',on);
+  let cost=avg*qty,tq=qty,bought=0;
+  buys.forEach((b,i)=>{const q=num(b.q),p=b.p===''?cur:num(b.p),ok=q>0&&p>0;$('bd'+i).classList.toggle('on',ok);if(ok){cost+=p*q*(1+f);tq+=q;bought+=q}});
+  const na=tq>0?cost/tq:0;
+  $('oNew').textContent=na?fmt(na)+'원':'–';
+  $('oQty').textContent=tq?fmt(tq,4)+'주':'–';
+  $('oCost').textContent=cost?fmt(cost,0)+'원':'–';
+  const ch=$('oChg');ch.className='chg';
+  if(na&&avg&&bought){const d=na-avg;ch.textContent=`기존보다 ${fmt(Math.abs(d))}원 ${d<0?'낮아졌어요':'높아졌어요'} (${pct(d/avg*100)})`;ch.classList.add(d<0?'dn':'up')}
+  else ch.textContent=na?'추가 매수를 입력하면 평단 변화를 보여드려요':'현재 보유 정보를 입력해 주세요';
+  const dot=$('sDot'),st=$('sTxt');dot.className='dot';dot.style.background='';
+  const pl=$('oPL');pl.className='';
+  if(na&&cur){
+    const net=cur*tq*(1-f-tx),p=net-cost,r=p/cost*100,be=cost/(tq*(1-f-tx));
+    pl.textContent=`${p>=0?'+':''}${fmt(p,0)}원 (${pct(r)})`;pl.classList.add(p>0?'up':p<0?'dn':'x');
+    $('oBEl').textContent=cur>=be?'본전 가격':`본전 가격 (+${((be/cur-1)*100).toFixed(2)}%)`;
+    $('oBE').textContent=fmt(be)+'원';
+    const s=Math.abs(r)<0.05?['본전 근처','var(--mute)']:r>0?['수익 구간','var(--up)']:['손실 구간','var(--dn)'];
+    st.textContent=s[0];dot.style.background=s[1];dot.classList.add('live');
+    summary=`[물타기 결과]\n새 평단 ${fmt(na)}원 · ${fmt(tq,4)}주\n총 매수 ${fmt(cost,0)}원\n평가손익 ${pl.textContent}\n본전 가격 ${fmt(be)}원`;
+  }else{pl.textContent='–';$('oBE').textContent='–';$('oBEl').textContent='본전 가격';st.textContent=na?'현재가를 입력해 주세요':'입력 대기 중';summary=na?`[물타기 결과]\n새 평단 ${fmt(na)}원 · ${fmt(tq,4)}주\n총 매수 ${fmt(cost,0)}원`:''}
+  drawScale(avg,na,cur);
+  // 역산
+  const t=num($('tgt').value),tp=$('tp').value===''?cur:num($('tp').value),eff=tp*(1+f);
+  let m='<span class="st"><span class="dot"></span>대기</span><br>목표 평단과 매수 가격을 넣으면 필요한 수량을 알려드려요.';
+  if(t>0&&tp>0&&tq>0){
+    if(na<=t)m='<span class="st"><span class="dot" style="background:var(--blue)"></span>달성</span><br>이미 목표 평단 이하예요.';
+    else if(eff>=t)m='<span class="st"><span class="dot" style="background:var(--up)"></span>불가능</span><br>매수 가격이 목표 평단보다 높거나 같아서 그 평단에는 도달할 수 없어요.';
+    else{const need=(cost-t*tq)/(t-eff),n=$('fracOn').checked?Math.ceil(need*1e4)/1e4:Math.ceil(need);
+      m=`<span class="st"><span class="dot live" style="background:var(--blue)"></span>가능</span><br>${fmt(tp)}원에 <b>${fmt(n,4)}주</b> 더 사면<br>평단 ${fmt((cost+n*eff)/(tq+n))}원 · 필요 금액 약 ${fmt(n*eff,0)}원`}
+  }
+  $('oTgt').innerHTML=m;
+  save();
+}
+
+function drawScale(avg,na,cur){
+  const s=$('scale');s.querySelectorAll('.tick').forEach(e=>e.remove());$('fillbar').style.width='0';
+  const pts=[['기존',avg,''],['현재가',cur,'cur'],['새 평단',na,'new']].filter(p=>p[1]>0);
+  if(pts.length<2)return;
+  const vs=pts.map(p=>p[1]);let lo=Math.min(...vs),hi=Math.max(...vs);const pad=(hi-lo)*.15||hi*.05;lo-=pad;hi+=pad;
+  const x=v=>(v-lo)/(hi-lo)*100;
+  if(avg&&na){const a=x(avg),b=x(na);$('fillbar').style.left=Math.min(a,b)+'%';$('fillbar').style.width=Math.abs(a-b)+'%'}
+  pts.forEach(([n,v,c])=>{const d=document.createElement('div');d.className='tick '+c;d.style.left=x(v)+'%';d.innerHTML='<i></i>';const t=document.createElement('span');t.textContent=n;d.appendChild(t);s.appendChild(d)});
+}
+
+$('buys').addEventListener('input',e=>{const t=e.target;if(t.dataset.i){commas(t);buys[t.dataset.i][t.dataset.k]=t.value;calc()}});
+$('buys').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del,prev=state();buys.splice(i,1);if(!buys.length)buys=[{p:'',q:''}];drawRows();calc();toast(`${i+1}차 매수를 삭제했어요`,()=>apply(prev))});
+$('addBtn').addEventListener('click',()=>{buys.push({p:'',q:''});drawRows();calc();$('bp'+(buys.length-1)).focus();toast(`${buys.length}차 매수를 추가했어요`)});
+F.forEach(i=>$(i).addEventListener('input',e=>{if(M.has(i))commas(e.target);calc()}));
+C.forEach(i=>$(i).addEventListener('change',()=>{calc();toast(($(i).closest('.opt').querySelector('b').textContent)+($(i).checked?' 켰어요':' 껐어요'))}));
+$('resetBtn').addEventListener('click',()=>{const prev=state();apply({fee:prev.fee,tax:prev.tax,feeOn:prev.feeOn,fracOn:prev.fracOn});toast('모두 지웠어요',()=>apply(prev))});
+$('copyBtn').addEventListener('click',async()=>{if(!summary){toast('먼저 값을 입력해 주세요');return}try{await navigator.clipboard.writeText(summary);toast('결과를 복사했어요')}catch(e){toast('복사할 수 없는 환경이에요')}});
+
+const start=d=>{const s=load()||{};apply(d&&d.buys?{...s,...d}:s)};
+window.claude?.hot?.snapshot(state);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
