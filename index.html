@@ -350,7 +350,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const fieldsNow=()=>{const d={buys:buys.map(b=>({...b}))};PF.forEach(i=>d[i]=$(i).value);return d};
 const optNow=()=>{const o={};OF.forEach(i=>o[i]=$(i).value);C.forEach(i=>o[i]=$(i).checked);return o};
 function applyOpt(o){OF.forEach(i=>$(i).value=o[i]??'');C.forEach(i=>$(i).checked=!!o[i])}
-function applyStock(d){PF.forEach(i=>$(i).value=M.has(i)?group(d[i]??''):(d[i]??''));buys=d.buys?.length?d.buys.map(b=>({...b})):[{p:'',q:''}];drawRows();calc();drawAcct()}
+function applyStock(d){PF.forEach(i=>$(i).value=M.has(i)?group(d[i]??''):(d[i]??''));buys=d.buys?.length?d.buys.map(b=>({...b})):[{p:'',q:''}];drawRows();calc();acOpen=false;drawAcct()}
 const BKP='STOCKCAL1:';
 const b64e=t=>{const u=new TextEncoder().encode(t);let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(b)};
 const b64d=t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)));
@@ -497,14 +497,17 @@ const tv=s=>{const q=liveCfg().on?qFor(s.d.code):null,ok=q&&!q.error,c=ok?(q.dif
   return `<span class="tcol c"><b>${ok?fmt(q.price,0):'–'}</b></span><span class="tcol c ${c}">${ok?ar+fmt(Math.abs(q.diff),0):'–'}</span><span class="tcol c ${c}">${ok?(q.rate>0?'+':'')+q.rate.toFixed(2)+'%':'–'}</span>`};
 const avLine=m=>m.na?`평단 ${fmt(m.na)}원`:'';
 const BROKERS=['한국투자','키움','미래에셋','삼성','NH투자','KB','신한','토스','카카오페이','하나','대신','기타'],ACT=['일반','ISA','연금저축','IRP','CMA'];
-function drawAcct(){const L=S.accts||[],v=$('acct').value;$('acRow').innerHTML=L.map(a=>`<button type="button" class="${a===v?'on':''}" data-ac="${esc(a)}">${esc(a)}</button>`).join('')+`<button type="button" class="add" data-acadd="1">+ 계좌 추가</button>`}
-$('acRow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.acadd){acSheet();return}const a=b.dataset.ac;$('acct').value=$('acct').value===a?'':a;drawAcct();save()});
+let acOpen=false;
+function drawAcct(){const L=S.accts||[],v=$('acct').value,ch='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:4px;vertical-align:-1px"><path d="M6 9l6 6 6-6"/></svg>';
+  if(v&&!acOpen){$('acRow').innerHTML=`<button type="button" class="on" data-acopen="1" aria-label="${esc(v)} (계좌 바꾸기)">${esc(v)}${ch}</button>`;return}
+  $('acRow').innerHTML=L.map(a=>`<button type="button" class="${a===v?'on':''}" data-ac="${esc(a)}">${esc(a)}</button>`).join('')+`<button type="button" class="add" data-acadd="1">+ 계좌 추가</button>`}
+$('acRow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.acopen){acOpen=true;drawAcct();return}if(b.dataset.acadd){acSheet();return}const a=b.dataset.ac,cur0=$('acct').value;$('acct').value=cur0===a?'':a;acOpen=false;drawAcct();save()});
 function acSheet(){let br='',ty='일반';const w=document.createElement('div');w.className='acsh';
   const draw=()=>{w.innerHTML=`<div role="dialog" aria-modal="true" aria-label="계좌 추가"><h3>계좌 추가</h3><p>어느 증권사 계좌인지 골라 주세요</p><div class="acg">${BROKERS.map(x=>`<button type="button" data-b="${x}" class="${x===br?'on':''}">${x}</button>`).join('')}</div><div class="act">${ACT.map(x=>`<button type="button" data-t="${x}" class="${x===ty?'on':''}">${x}</button>`).join('')}</div><input id="acNick" placeholder="별칭 (선택, 예: 아내 계좌)" style="text-align:left" value="${esc(w.querySelector?.('#acNick')?.value||'')}"><button type="button" class="ok" ${br?'':'disabled'}>추가하기</button></div>`};
   draw();document.body.appendChild(w);
   w.addEventListener('click',e=>{if(e.target===w){w.remove();return}const b=e.target.closest('button');if(!b)return;const nk=w.querySelector('#acNick').value;
     if(b.dataset.b){br=b.dataset.b;draw();w.querySelector('#acNick').value=nk;return}if(b.dataset.t){ty=b.dataset.t;draw();w.querySelector('#acNick').value=nk;return}
-    if(b.classList.contains('ok')){const name=(nk.trim()||`${br} ${ty}`).slice(0,20);S.accts=[...new Set([...(S.accts||[]),name])];$('acct').value=name;w.remove();drawAcct();save();toast(`${name} 계좌를 추가했어요`)}})}
+    if(b.classList.contains('ok')){const name=(nk.trim()||`${br} ${ty}`).slice(0,20);S.accts=[...new Set([...(S.accts||[]),name])];$('acct').value=name;w.remove();acOpen=false;drawAcct();save();toast(`${name} 계좌를 추가했어요`)}})}
 const isBlank=s=>!(s.d.name||'').trim()&&!num(s.d.avg)&&!num(s.d.qty)&&!(s.d.code||'').trim()&&!(s.d.buys||[]).some(b=>num(b.q)||num(b.p));
 let showHid=false;
 const EYEX='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>',EYE='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
