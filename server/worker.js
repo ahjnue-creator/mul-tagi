@@ -4,11 +4,16 @@
 //     APP_KEY      : 한국투자증권 실전투자 앱키
 //     APP_SECRET   : 한국투자증권 실전투자 앱시크릿
 //     ACCESS_CODE  : 계산기에서 넣을 접속 코드 (직접 정한 아무 문자열)
+// - /master?m=kospi|kosdaq : 한국투자증권 종목정보파일(zip)을 그대로 전달합니다 (12시간 캐시).
 // - 선택: ALLOWED_ORIGINS 변수에 허용할 사이트 주소를 쉼표로 넣을 수 있습니다.
 
 const KIS = 'https://openapi.koreainvestment.com:9443';
 const DEFAULT_ORIGINS = 'https://ahjnue-creator.github.io';
 const TOKEN_KEY = 'https://kis-token.cache/v1';
+const MASTER = {
+  kospi: 'https://new.real.download.dws.co.kr/common/master/kospi_code.mst.zip',
+  kosdaq: 'https://new.real.download.dws.co.kr/common/master/kosdaq_code.mst.zip',
+};
 
 function cors(origin, env) {
   const list = (env.ALLOWED_ORIGINS || DEFAULT_ORIGINS).split(',').map(s => s.trim());
@@ -85,6 +90,20 @@ export default {
     if (!env.APP_KEY || !env.APP_SECRET) return json({ ok: false, error: '서버에 앱키·앱시크릿이 설정되지 않았어요' }, 500, h);
 
     if (url.pathname === '/ping') return json({ ok: true, t: Date.now() }, 200, h);
+    if (url.pathname === '/master') {
+      const m = url.searchParams.get('m');
+      if (!MASTER[m]) return json({ ok: false, error: '시장 구분이 잘못됐어요' }, 400, h);
+      const key = `https://kis-master.cache/${m}`;
+      let r = await caches.default.match(key);
+      if (!r) {
+        const src = await fetch(MASTER[m]);
+        if (!src.ok) return json({ ok: false, error: `종목정보파일을 받지 못했어요 (${src.status})` }, 502, h);
+        const buf = await src.arrayBuffer();
+        r = new Response(buf, { headers: { 'Content-Type': 'application/zip', 'Cache-Control': 'max-age=43200' } });
+        ctx.waitUntil(caches.default.put(key, r.clone()));
+      }
+      return new Response(r.body, { status: 200, headers: { 'Content-Type': 'application/zip', 'Cache-Control': 'no-store', ...h } });
+    }
     if (url.pathname !== '/price') return json({ ok: false, error: '없는 주소' }, 404, h);
 
     const codes = [...new Set((url.searchParams.get('codes') || '').split(',').map(s => s.trim().toUpperCase()))]
