@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f2f4f6">
+<meta name="theme-color" content="#e6edf7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e131c" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f4f6,#101013);--card:light-dark(#fff,#1d1d22);--ink:light-dark(#191f28,#f9fafb);--sub:light-dark(#4e5968,#b0b8c1);--mute:light-dark(#8b95a1,#6b7684);--line:light-dark(#e5e8eb,#2c2c35);--fill:light-dark(#f2f4f6,#2a2a32);--blue:#3182f6;--blue2:light-dark(#e8f3ff,#1b2a44);--up:#f04452;--dn:#3182f6}
@@ -276,9 +276,9 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 </style>
 <style>
 html.locked main{visibility:hidden}
-html.glass body{background:var(--bg)}
-html.glass body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(45% 32% at 12% 10%,light-dark(rgba(49,130,246,.24),rgba(49,130,246,.30)),transparent 70%),radial-gradient(40% 30% at 92% 42%,light-dark(rgba(49,130,246,.16),rgba(49,130,246,.22)),transparent 70%),radial-gradient(50% 36% at 25% 85%,light-dark(rgba(49,130,246,.14),rgba(49,130,246,.20)),transparent 70%)}
-html.glass.mono body::before{filter:grayscale(1)}
+html.glass{--gbg:light-dark(#e6edf7,#0e131c);background:var(--gbg)}html.glass body,html.glass .lock{background:var(--gbg)}html.glass.mono{--gbg:light-dark(#eceef1,#121214)}
+
+
 html.glass .sum,html.glass .gcard,html.glass section,html.glass #hList .empty{background:color-mix(in srgb,var(--card) 58%,transparent)!important;-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid color-mix(in srgb,var(--card) 75%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 45%,transparent),0 6px 24px rgba(0,0,0,.05)}
 html.glass .item,html.glass .srow.lift .item{background:transparent!important}
 html.glass .srow.reveal .item,html.glass .item.drag{background:color-mix(in srgb,var(--card) 92%,transparent)!important}
@@ -286,9 +286,9 @@ html.glass .fab,html.glass .chip:not(.on){background:color-mix(in srgb,var(--car
 html.glass .toast{background:light-dark(rgba(51,61,75,.78),rgba(242,244,246,.82));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
 html.glass input,html.glass select,html.glass textarea{background:color-mix(in srgb,var(--fill) 70%,transparent)}
 html.glass .acsh>div{background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
-html.glass .lock{background:var(--bg)}
-html.glass .lock::before{content:"";position:fixed;inset:-10%;pointer-events:none;background:radial-gradient(55% 35% at 20% 8%,light-dark(rgba(49,130,246,.30),rgba(49,130,246,.38)),transparent 70%),radial-gradient(50% 35% at 90% 55%,light-dark(rgba(49,130,246,.20),rgba(49,130,246,.26)),transparent 70%),radial-gradient(60% 35% at 20% 100%,light-dark(rgba(49,130,246,.22),rgba(49,130,246,.28)),transparent 70%)}
-html.glass.mono .lock::before{filter:grayscale(1)}
+
+
+
 html.glass .lk{position:relative}
 html.glass .lk .pad{justify-items:center;row-gap:14px}
 html.glass .lk .pad button:not(.s){width:76px;height:76px;border-radius:50%;background:color-mix(in srgb,var(--card) 50%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid color-mix(in srgb,var(--card) 80%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 60%,transparent),0 4px 14px rgba(0,0,0,.05);transition:transform .12s,background .15s}
