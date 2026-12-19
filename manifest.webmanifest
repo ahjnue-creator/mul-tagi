@@ -1,7 +1,7 @@
 {
-  "name": "물타기 계산기",
-  "short_name": "물타기",
-  "description": "종목별 물타기·손절 평균단가 계산기",
+  "name": "Stock cal.",
+  "short_name": "Stock cal.",
+  "description": "종목별 물타기·매도 평균단가 계산기",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
