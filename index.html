@@ -285,7 +285,16 @@ html.glass .srow.reveal .item,html.glass .item.drag{background:color-mix(in srgb
 html.glass .fab,html.glass .chip:not(.on){background:color-mix(in srgb,var(--card) 55%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid color-mix(in srgb,var(--card) 75%,transparent)}
 html.glass .toast{background:light-dark(rgba(51,61,75,.78),rgba(242,244,246,.82));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
 html.glass input,html.glass select,html.glass textarea{background:color-mix(in srgb,var(--fill) 70%,transparent)}
-html.glass .acsh>div,html.glass .lock{background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
+html.glass .acsh>div{background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
+html.glass .lock{background:var(--bg)}
+html.glass .lock::before{content:"";position:fixed;inset:-10%;pointer-events:none;background:radial-gradient(55% 35% at 20% 8%,light-dark(rgba(49,130,246,.30),rgba(49,130,246,.38)),transparent 70%),radial-gradient(50% 35% at 90% 55%,light-dark(rgba(49,130,246,.20),rgba(49,130,246,.26)),transparent 70%),radial-gradient(60% 35% at 20% 100%,light-dark(rgba(49,130,246,.22),rgba(49,130,246,.28)),transparent 70%)}
+html.glass.mono .lock::before{filter:grayscale(1)}
+html.glass .lk{position:relative}
+html.glass .lk .pad{justify-items:center;row-gap:14px}
+html.glass .lk .pad button:not(.s){width:76px;height:76px;border-radius:50%;background:color-mix(in srgb,var(--card) 50%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid color-mix(in srgb,var(--card) 80%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 60%,transparent),0 4px 14px rgba(0,0,0,.05);transition:transform .12s,background .15s}
+html.glass .lk .pad button:not(.s):active{background:color-mix(in srgb,var(--blue) 30%,transparent);transform:scale(.94)}
+html.glass .lk .dots i{background:color-mix(in srgb,var(--card) 60%,transparent);border:1px solid color-mix(in srgb,var(--mute) 35%,transparent)}html.glass .lk .dots i.on{background:var(--blue);border-color:var(--blue)}
+html.glass .lk .pd{background:color-mix(in srgb,var(--card) 70%,transparent);border:1px solid color-mix(in srgb,var(--mute) 35%,transparent)}html.glass .lk .pd.on{background:var(--blue);border-color:var(--blue)}
 #tourTag{flex:none;width:auto!important;min-height:0;height:22px;padding:0 9px;margin-left:8px;border-radius:11px;background:var(--card);color:var(--mute);font-size:11px;font-weight:600;vertical-align:middle}.hhead h1{display:flex;align-items:center}
 [hidden]{display:none!important}
 .lock{position:fixed;inset:0;z-index:50;background:var(--card);display:flex;justify-content:center;overflow:auto}
