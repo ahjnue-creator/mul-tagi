@@ -228,6 +228,7 @@ html.locked main{visibility:hidden}
 .lock{position:fixed;inset:0;z-index:50;background:var(--card);display:flex;justify-content:center;overflow:auto}
 .lk{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 64px) 24px calc(env(safe-area-inset-bottom) + 24px);min-height:100%}
 .lk .ic{width:64px;height:64px;border-radius:18px;background:var(--blue);display:grid;place-items:center;margin-bottom:22px;flex:none}
+.lk p.hint2{color:var(--blue);font-weight:600}
 .lk h1{font-size:22px;font-weight:700;margin:0 0 8px;text-align:center;letter-spacing:-.4px}.lk p{color:var(--mute);margin:0;font-size:15px;text-align:center;min-height:1.5em}.lk p.err{color:var(--up)}
 .lk .dots{display:flex;gap:16px;margin:34px 0 auto;padding-bottom:28px}.lk .dots i{width:16px;height:16px;border-radius:50%;background:var(--line);transition:background .12s}.lk .dots i.on{background:var(--blue)}
 .lk .dots.shake{animation:shake .4s}@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
@@ -560,7 +561,7 @@ function closeLock(){$('lock').hidden=true;document.documentElement.classList.re
 function syncLockUI(){const L=lockData();$('lockOn').checked=!!L;if(L)$('lockType').value=L.type||'pin';$('lockSet').classList.toggle('open',!!L);$('lockAfter').value=String(L?.after??5)}
 const LKT={pin:{unlock:'비밀번호를 입력해 주세요',verify:'지금 비밀번호를 입력해 주세요',set1:'새 비밀번호 6자리를 정해 주세요',set2:'한 번 더 입력해 주세요'},
   pattern:{unlock:'패턴을 그려 주세요',verify:'지금 패턴을 그려 주세요',set1:'새 패턴을 그려 주세요',set2:'한 번 더 그려 주세요'}};
-let lkType='pin',pSeq=[],pDraw=false,pPt=null;
+let lkHint='',lkType='pin',pSeq=[],pDraw=false,pPt=null;
 const PAT=264,PC=[44,132,220],patCenter=i=>[PC[i%3],PC[Math.floor(i/3)]];
 function patDraw(bad){const pts=pSeq.map(patCenter);if(pDraw&&pPt)pts.push(pPt);const col=bad?'var(--up)':'var(--blue)';
   $('lkSvg').innerHTML=pts.length>1?`<polyline points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>`:'';
@@ -569,11 +570,11 @@ function patAt(e){const r=$('lkPat').getBoundingClientRect(),k=PAT/r.width;retur
 function patHit(p){for(let i=0;i<9;i++){const [x,y]=patCenter(i);if(!pSeq.includes(i)&&Math.hypot(p[0]-x,p[1]-y)<36){const l=pSeq[pSeq.length-1];
   if(l!=null){const m=(l+i)/2;if(Number.isInteger(m)&&(l%3+i%3)%2===0&&(Math.floor(l/3)+Math.floor(i/3))%2===0&&!pSeq.includes(m))pSeq.push(m)}pSeq.push(i)}}}
 function flashBad(){if(lkType==='pattern'){patDraw(true);setTimeout(()=>{if(!pDraw){pSeq=[];patDraw()}},650)}else{$('lkD').classList.remove('shake');void $('lkD').offsetWidth;$('lkD').classList.add('shake')}}
-function drawLock(){const T=LKT[lkType];$('lkT').textContent=T[lkMode]||'';const s=$('lkS');s.textContent=lkMsg||(lkType==='pattern'&&lkMode==='set1'?'점을 4개 이상 이어 주세요':'물타기 계산기');s.className=lkMsg?'err':'';
+function drawLock(){const T=LKT[lkType];$('lkT').textContent=T[lkMode]||'';const s=$('lkS');s.textContent=lkMsg||lkHint||(lkType==='pattern'&&lkMode==='set1'?'점을 4개 이상 이어 주세요':'물타기 계산기');s.className=lkMsg?'err':lkHint?'hint2':'';
   const pat=lkType==='pattern';$('lkD').hidden=pat;$('lkP').hidden=pat;$('lkPat').hidden=!pat;$('lkPX').hidden=!pat||lkMode==='unlock';
   [...$('lkD').children].forEach((d,i)=>d.classList.toggle('on',i<lkBuf.length));$('lkX').classList.toggle('hide',lkMode==='unlock');$('lkF').hidden=!(lkMode==='unlock'||lkMode==='verify');
   $('lkF').textContent=pat?'패턴을 잊으셨나요?':'비밀번호를 잊으셨나요?';const sw=$('lkSw');sw.hidden=lkMode!=='set1';sw.textContent=pat?'숫자 비밀번호로 정하기':'패턴으로 정하기'}
-function openLock(mode,cb,type){lkMode=mode;lkCb=cb||null;lkBuf='';lkMsg='';pSeq=[];pDraw=false;lkType=type||(lockData()?.type)||'pin';patDraw();$('lkMain').style.display='contents';$('lkForgot').hidden=true;drawLock();$('lock').hidden=false;document.documentElement.classList.add('locked')}
+function openLock(mode,cb,type,hint){lkHint=hint||'';lkMode=mode;lkCb=cb||null;lkBuf='';lkMsg='';pSeq=[];pDraw=false;lkType=type||(lockData()?.type)||'pin';patDraw();$('lkMain').style.display='contents';$('lkForgot').hidden=true;drawLock();$('lock').hidden=false;document.documentElement.classList.add('locked')}
 async function lkDone(){
   lkBusy=true;const pin=lkBuf;lkBuf='';const pat=lkType==='pattern',word=pat?'패턴이':'비밀번호가';let ok=false;
   if(lkMode==='unlock'||lkMode==='verify'){const L=lockData();
@@ -613,7 +614,8 @@ $('lockOn').addEventListener('change',()=>{const want=$('lockOn').checked;$('loc
   if(want)openLock('set1',ok=>{syncLockUI();if(ok)toast($('lockType').value==='pattern'?'패턴 잠금을 켰어요':'비밀번호 잠금을 켰어요')},$('lockType').value);
   else openLock('verify',ok=>{if(ok){saveLock(null);toast('비밀번호 잠금을 껐어요')}syncLockUI()})});
 $('lockType').addEventListener('change',()=>{const L=lockData(),t=$('lockType').value;if(!L)return;
-  openLock('verify',ok=>{if(ok)openLock('set1',ok2=>{syncLockUI();if(ok2)toast(t==='pattern'?'패턴 잠금으로 바꿨어요':'숫자 비밀번호로 바꿨어요')},t);else syncLockUI()})});
+  const cur=L.type||'pin';if(cur===t)return;
+  openLock('verify',ok=>{if(ok)openLock('set1',ok2=>{syncLockUI();if(ok2)toast(t==='pattern'?'패턴 잠금으로 바꿨어요':'숫자 비밀번호로 바꿨어요')},t);else syncLockUI()},cur,t==='pattern'?'패턴으로 바꾸기 전에 지금 비밀번호를 한 번 확인할게요':'숫자 비밀번호로 바꾸기 전에 지금 패턴을 한 번 확인할게요')});
 $('lockChange').addEventListener('click',()=>openLock('verify',ok=>{if(ok)openLock('set1',ok2=>{syncLockUI();if(ok2)toast('비밀번호를 바꿨어요')})}));
 $('lockAfter').addEventListener('change',()=>{const L=lockData();if(L){L.after=Number($('lockAfter').value);saveLock(L);toast('자동 잠금 시간을 바꿨어요')}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}const L=lockData();if(L&&!lkMode&&hiddenAt&&Date.now()-hiddenAt>=(L.after??5)*60000)openLock('unlock')});
