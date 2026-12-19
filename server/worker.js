@@ -4,7 +4,8 @@
 //     APP_KEY      : 한국투자증권 실전투자 앱키
 //     APP_SECRET   : 한국투자증권 실전투자 앱시크릿
 //     ACCESS_CODE  : 계산기에서 넣을 접속 코드 (직접 정한 아무 문자열)
-// - /master?m=kospi|kosdaq : 한국투자증권 종목정보파일(zip)을 그대로 전달합니다 (12시간 캐시).
+// - 미국 주식은 'NAS:SOXL'처럼 거래소코드:티커로 조회합니다 (NAS 나스닥, NYS 뉴욕, AMS 아멕스).
+// - /master?m=kospi|kosdaq|nas|nys|ams : 한국투자증권 종목정보파일(zip)을 그대로 전달합니다 (12시간 캐시).
 // - 선택: ALLOWED_ORIGINS 변수에 허용할 사이트 주소를 쉼표로 넣을 수 있습니다.
 
 const KIS = 'https://openapi.koreainvestment.com:9443';
@@ -13,6 +14,9 @@ const TOKEN_KEY = 'https://kis-token.cache/v1';
 const MASTER = {
   kospi: 'https://new.real.download.dws.co.kr/common/master/kospi_code.mst.zip',
   kosdaq: 'https://new.real.download.dws.co.kr/common/master/kosdaq_code.mst.zip',
+  nas: 'https://new.real.download.dws.co.kr/common/master/nasmst.cod.zip',
+  nys: 'https://new.real.download.dws.co.kr/common/master/nysmst.cod.zip',
+  ams: 'https://new.real.download.dws.co.kr/common/master/amsmst.cod.zip',
 };
 
 function cors(origin, env) {
@@ -77,6 +81,31 @@ async function price(code, token, env) {
   };
 }
 
+async function overseas(excd, sym, token, env) {
+  const u = new URL(`${KIS}/uapi/overseas-price/v1/quotations/price-detail`);
+  u.searchParams.set('AUTH', '');
+  u.searchParams.set('EXCD', excd);
+  u.searchParams.set('SYMB', sym);
+  const r = await fetch(u, {
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      authorization: `Bearer ${token}`,
+      appkey: env.APP_KEY,
+      appsecret: env.APP_SECRET,
+      tr_id: 'HHDFS76200200',
+      custtype: 'P',
+    },
+  });
+  const b = await r.json().catch(() => ({}));
+  if (b.rt_cd !== '0' || !b.output) return { error: b.msg1 || `HTTP ${r.status}` };
+  const o = b.output, n = k => Number(o[k]) || 0;
+  const last = n('last'), base = n('base'), fx = n('t_rate') || n('p_rate');
+  if (!last) return { error: '시세가 없어요' };
+  const diffUsd = base ? last - base : 0, rate = base ? diffUsd / base * 100 : 0;
+  const krw = n('t_xprc') || last * fx;
+  return { cur: 'USD', price: krw, diff: diffUsd * fx, rate, usd: last, diffUsd, fx, base };
+}
+
 export default {
   async fetch(req, env, ctx) {
     const origin = req.headers.get('Origin') || '';
@@ -107,14 +136,14 @@ export default {
     if (url.pathname !== '/price') return json({ ok: false, error: '없는 주소' }, 404, h);
 
     const codes = [...new Set((url.searchParams.get('codes') || '').split(',').map(s => s.trim().toUpperCase()))]
-      .filter(s => /^[0-9A-Z]{6}$/.test(s)).slice(0, 20);
+      .filter(s => /^[0-9A-Z]{6}$/.test(s) || /^(NAS|NYS|AMS):[A-Z0-9.\-]{1,12}$/.test(s)).slice(0, 20);
     if (!codes.length) return json({ ok: false, error: '종목코드가 없어요' }, 400, h);
 
     try {
       const token = await getToken(env, ctx);
       const items = {};
       for (const c of codes) {          // 초당 호출 제한을 피하려고 하나씩 차례로 조회
-        items[c] = await price(c, token, env);
+        items[c] = c.includes(':') ? await overseas(...c.split(':'), token, env) : await price(c, token, env);
       }
       return json({ ok: true, t: Date.now(), items }, 200, h);
     } catch (e) {
