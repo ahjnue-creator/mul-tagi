@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="물타기">
 <title>물타기 계산기</title>
-<meta name="claude:search" content="주식 종목 물타기(추가 매수) 평균단가 계산기. 보유 평단과 수량, 종목별로 이름을 붙여 저장하고, 여러 차수의 추가 매수를 넣으면 새 평균단가, 총 매수금액, 현재가 기준 손익과 본전 가격을 보여주고, 목표 평단에 필요한 수량을 역산합니다. 수수료·세금 반영과 소수점 수량 토글, 수익·손실 상태 점, 되돌리기 토스트가 있습니다. 밝은 회색 바탕에 흰 카드와 파란 포인트의 모바일 금융앱 스타일입니다.">
+<meta name="claude:search" content="주식 종목 물타기(추가 매수) 평균단가 계산기. 보유 평단과 수량, 메인 화면에서 전체 종목의 평가손익과 수익률을 한눈에 보고, 종목별로 이름을 붙여 저장하고, 여러 차수의 추가 매수를 넣으면 새 평균단가, 총 매수금액, 현재가 기준 손익과 본전 가격을 보여주고, 목표 평단에 필요한 수량을 역산합니다. 수수료·세금 반영과 소수점 수량 토글, 수익·손실 상태 점, 되돌리기 토스트가 있습니다. 밝은 회색 바탕에 흰 카드와 파란 포인트의 모바일 금융앱 스타일입니다.">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#f2f4f6">
@@ -33,6 +33,47 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 </head>
 <body>
 <main>
+<div id="vHome">
+<style>
+.hhead{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 4px}
+.hhead h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.4px}
+.sum{padding:24px 20px 20px}
+.sum small{font-size:14px;color:var(--mute);font-weight:500}
+.mix{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:20px 0 10px;background:var(--fill);gap:2px}
+.mix i{display:block;height:100%;min-width:4px}
+.leg{display:flex;gap:14px;font-size:13px;color:var(--sub);font-weight:600;flex-wrap:wrap}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.sorts{display:flex;gap:6px;margin:18px 2px 0;overflow-x:auto;scrollbar-width:none}
+.sorts button{flex:none;min-height:36px;padding:0 14px;font-size:14px;border-radius:99px;background:transparent;color:var(--mute)}
+.sorts button.on{background:var(--card);color:var(--ink)}
+.list{margin-top:10px;padding:6px 0;overflow:hidden}
+.item{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;padding:14px 20px;border-radius:0;min-height:74px;color:var(--ink);font-weight:400}
+.item+.item{border-top:1px solid var(--line)}
+.item:active{background:var(--fill);transform:none}
+.item b{display:block;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item small{display:block;font-size:13px;color:var(--mute);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .r{text-align:right}.item .r b{font-size:17px}
+.empty{text-align:center;color:var(--mute);padding:36px 20px;font-size:15px}
+.addbig{width:100%;background:var(--blue);color:#fff;margin-top:12px}
+.back{padding-left:10px!important;font-size:15px!important}
+</style>
+<div class="hhead"><h1>내 종목</h1><button class="copy pri" id="homeAdd" type="button">+ 종목</button></div>
+<section class="sum">
+  <small>총 평가손익</small>
+  <div class="big" id="hPL">–</div>
+  <div class="chg" id="hR">현재가를 입력한 종목을 합산해요</div>
+  <div class="mix" id="hMix" aria-hidden="true"></div>
+  <div class="leg" id="hLeg"></div>
+  <div class="stats">
+    <div><span>총 매수 금액</span><b id="hCost">–</b></div>
+    <div><span>총 평가 금액</span><b id="hVal">–</b></div>
+  </div>
+</section>
+<div class="sorts" id="sorts"><button type="button" data-k="manual" class="on">추가순</button><button type="button" data-k="rate">수익률순</button><button type="button" data-k="cost">매수금액순</button><button type="button" data-k="name">이름순</button></div>
+<section class="list" id="hList"></section>
+<p class="hint" style="padding:0 4px">추가 매수까지 반영한 기준이에요. 종목을 누르면 계산기가 열려요.</p>
+</div>
+<div id="vCalc" hidden>
 <style>
 .top{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 4px}
 .top h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.4px}
@@ -61,7 +102,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 .stats b{display:block;font-size:18px;font-weight:700;letter-spacing:-.3px;margin-top:2px}
 .up{color:var(--up)!important}.dn{color:var(--dn)!important}
 </style>
-<div class="top"><h1>물타기 계산기</h1><div><button class="copy" id="copyBtn" type="button">복사</button><button class="copy pri" id="saveBtn" type="button">저장</button></div></div>
+<div class="top"><button class="copy back" id="backBtn" type="button">‹ 전체 종목</button><div><button class="copy" id="copyBtn" type="button">복사</button><button class="copy pri" id="saveBtn" type="button">저장</button></div></div>
 <nav class="chips" id="chips" aria-label="종목 목록"></nav>
 <section class="hero">
   <span class="st"><span class="dot" id="sDot"></span><span id="sTxt">입력 대기 중</span></span>
@@ -140,6 +181,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 </section>
 <div class="g2"><button class="reset" id="resetBtn" type="button">입력값 지우기</button><button class="reset" id="delBtn" type="button" style="color:var(--up)">종목 삭제</button></div>
 <p class="hint" style="padding:0 4px">홈 화면에 추가하기: 사파리에서 이 페이지를 열고 공유 버튼 → ‘홈 화면에 추가’. 입력값은 이 기기에만 저장돼요.</p>
+</div>
 </main>
 
 <style>
@@ -263,7 +305,44 @@ $('delBtn').addEventListener('click',()=>{save();const prev=clone(S),nm=nameOf(c
 $('saveBtn').addEventListener('click',()=>{save();toast(`${nameOf(cur())} 저장했어요 · 종목 ${S.stocks.length}개`)});
 $('copyBtn').addEventListener('click',async()=>{if(!summary){toast('먼저 값을 입력해 주세요');return}try{await navigator.clipboard.writeText(summary);toast('결과를 복사했어요')}catch(e){toast('복사할 수 없는 환경이에요')}});
 
-const start=d=>{const v=d?.S||load();if(v){S=v;S.sel=Math.min(S.sel|0,S.stocks.length-1)}applyOpt(S.opt||{});applyStock(cur().d);drawChips()};
+function metrics(d,o){
+  const f=o.feeOn?num(o.fee||'0.015')/100:0,tx=o.feeOn?num(o.tax||'0.20')/100:0;
+  const avg=num(d.avg),qty=num(d.qty),cp=num(d.cur);let cost=avg*qty,tq=qty,hb=false;
+  (d.buys||[]).forEach(b=>{const q=num(b.q),p=b.p===''||b.p==null?cp:num(b.p);if(q>0&&p>0){cost+=p*q*(1+f);tq+=q;hb=true}});
+  const na=tq>0?cost/tq:0,m={avg,na,tq,cost,cp,hb,st:''};
+  if(na&&cp){m.val=cp*tq*(1-f-tx);m.pl=m.val-cost;m.r=m.pl/cost*100;m.st=Math.abs(m.r)<0.05?'eq':m.r>0?'up':'dn'}
+  return m;
+}
+const sign=(n,d)=>(n>0?'+':'')+fmt(n,d);
+function renderHome(){
+  const o=optNow(),ms=S.stocks.map((s,i)=>({i,s,m:metrics(s.d,o)}));
+  let C0=0,Cp=0,V=0;ms.forEach(({m})=>{C0+=m.cost;if(m.val!=null){Cp+=m.cost;V+=m.val}});
+  const P=V-Cp,hp=$('hPL');hp.className='big';
+  if(Cp){hp.textContent=sign(P,0)+'원';hp.classList.add(P>0?'up':P<0?'dn':'x');const nx=ms.filter(x=>x.m.na&&x.m.val==null).length;$('hR').textContent=`수익률 ${pct(P/Cp*100)}`+(nx?` · 현재가 없는 ${nx}개 제외`:'');$('hR').className='chg '+(P>0?'up':P<0?'dn':'')}
+  else{hp.textContent='–';$('hR').textContent='현재가를 입력한 종목을 합산해요';$('hR').className='chg'}
+  $('hCost').textContent=(Cp||C0)?fmt(Cp||C0,0)+'원':'–';$('hVal').textContent=V?fmt(V,0)+'원':'–';
+  $('hMix').innerHTML=C0?ms.filter(x=>x.m.cost>0).map(({m})=>`<i style="flex:${m.cost};background:${stCol[m.st]||'var(--line)'}"></i>`).join(''):'';
+  const cnt=k=>ms.filter(x=>x.m.st===k).length,none=ms.filter(x=>!x.m.st).length;
+  $('hLeg').innerHTML=[['up','수익'],['dn','손실'],['eq','본전']].filter(([k])=>cnt(k)).map(([k,l])=>`<span><span class="dot" style="background:${stCol[k]}"></span>${l} ${cnt(k)}</span>`).join('')+(none?`<span><span class="dot" style="background:var(--line)"></span>계산 전 ${none}</span>`:'');
+  const k=S.sort||'manual';document.querySelectorAll('#sorts button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  const ord=[...ms];
+  if(k==='rate')ord.sort((a,b)=>(b.m.r??-1e9)-(a.m.r??-1e9));
+  if(k==='cost')ord.sort((a,b)=>b.m.cost-a.m.cost);
+  if(k==='name')ord.sort((a,b)=>nameOf(a.s).localeCompare(nameOf(b.s),'ko'));
+  const empty=ms.every(x=>!x.m.na&&!x.s.d.name);
+  $('hList').innerHTML=empty?'<div class="empty">아직 등록한 종목이 없어요<br><button type="button" class="addbig" data-add="1">첫 종목 추가하기</button></div>':ord.map(({i,s,m})=>{
+    const sub=!m.na?'아직 입력 전이에요':(m.hb&&m.avg?`평단 ${fmt(m.avg)} → ${fmt(m.na)}원`:`평단 ${fmt(m.na)}원`)+` · ${fmt(m.tq,4)}주`;
+    const right=m.r!=null?`<b class="${m.st==='up'?'up':m.st==='dn'?'dn':''}">${pct(m.r)}</b><small>${sign(m.pl,0)}원</small>`:`<b style="color:var(--mute)">–</b><small>${m.na?'현재가 없음':''}</small>`;
+    return `<button type="button" class="item" data-open="${i}"><span class="dot" style="background:${stCol[m.st]||'var(--line)'}"></span><span><b>${esc(nameOf(s))}</b><small>${sub}</small></span><span class="r">${right}</span></button>`}).join('');
+}
+function show(v){$('vHome').hidden=v!=='home';$('vCalc').hidden=v!=='calc';if(v==='home')renderHome();window.scrollTo(0,0)}
+function openStock(i){save();S.sel=i;applyStock(cur().d);drawChips();show('calc')}
+function addStock(){save();S.stocks.push(newStock());S.sel=S.stocks.length-1;applyStock(cur().d);drawChips();show('calc');$('name').focus();toast('새 종목을 추가했어요. 이름부터 적어 주세요')}
+$('hList').addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-add]');if(!b)return;if(b.dataset.add){if(!cur().d.name&&!num(cur().d.avg)){show('calc');$('name').focus()}else addStock()}else openStock(+b.dataset.open)});
+$('homeAdd').addEventListener('click',addStock);
+$('backBtn').addEventListener('click',()=>{save();show('home')});
+$('sorts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sort=b.dataset.k;persist();renderHome()});
+const start=d=>{const v=d?.S||load();if(v){S=v;S.sel=Math.min(S.sel|0,S.stocks.length-1)}applyOpt(S.opt||{});applyStock(cur().d);drawChips();show('home')};
 window.claude?.hot?.snapshot(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
