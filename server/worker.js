@@ -6,6 +6,7 @@
 //     ACCESS_CODE  : 계산기에서 넣을 접속 코드 (직접 정한 아무 문자열)
 // - 미국 주식은 'NAS:SOXL'처럼 거래소코드:티커로 조회합니다 (NAS 나스닥, NYS 뉴욕, AMS 아멕스).
 // - /master?m=kospi|kosdaq|nas|nys|ams : 한국투자증권 종목정보파일(zip)을 그대로 전달합니다 (12시간 캐시).
+// - /chart?code=005930&t=1m|D|W|M|Y : 봉 차트(시가·고가·저가·종가·거래량). 미국 종목은 원화로 바꿔서 보냅니다.
 // - 선택: ALLOWED_ORIGINS 변수에 허용할 사이트 주소를 쉼표로 넣을 수 있습니다.
 
 const KIS = 'https://openapi.koreainvestment.com:9443';
@@ -107,6 +108,121 @@ async function overseas(excd, sym, token, env) {
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- 차트 ----------
+async function kisGet(path, tr, params, token, env) {
+  const u = new URL(`${KIS}${path}`);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch(u, { headers: { 'Content-Type': 'application/json; charset=utf-8', authorization: `Bearer ${token}`, appkey: env.APP_KEY, appsecret: env.APP_SECRET, tr_id: tr, custtype: 'P' } });
+    const b = await r.json().catch(() => ({}));
+    if (b.rt_cd === '0') return b;
+    if (!/EGW00201|초당/.test(`${b.msg_cd} ${b.msg1}`)) throw new Error(b.msg1 || `HTTP ${r.status}`);
+    await sleep(300 + i * 300);
+  }
+  throw new Error('조회가 너무 많아요. 잠시 뒤 다시 시도해 주세요');
+}
+const kstNow = () => new Date(Date.now() + 9 * 3600e3);
+const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+const N = v => Number(v) || 0;
+const minusMin = hms => { let h = +hms.slice(0, 2), m = +hms.slice(2, 4) - 1; if (m < 0) { m = 59; h--; } return `${String(h).padStart(2, '0')}${String(m).padStart(2, '0')}00`; };
+
+async function krMinutes(code, token, env) {
+  const now = kstNow();
+  for (let back = 0; back < 7; back++) {
+    const d = new Date(now.getTime() - back * 86400e3); if (d.getUTCDay() === 0 || d.getUTCDay() === 6) continue;
+    const date = ymd(d), rows = new Map();
+    let hour = back === 0 ? now.toISOString().slice(11, 19).replace(/:/g, '') : '153000';
+    if (hour > '153000') hour = '153000';
+    if (hour < '090000') continue;
+    for (let i = 0; i < 16; i++) {
+      let b;
+      try { b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice', 'FHKST03010230', { FID_COND_MRKT_DIV_CODE: 'J', FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hour, FID_INPUT_DATE_1: date, FID_PW_DATA_INCU_YN: 'Y', FID_FAKE_TICK_INCU_YN: '' }, token, env); }
+      catch (e) { if (back === 0 && i === 0) { b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-time-itemchartprice', 'FHKST03010200', { FID_ETC_CLS_CODE: '', FID_COND_MRKT_DIV_CODE: 'J', FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hour, FID_PW_DATA_INCU_YN: 'Y' }, token, env); } else throw e; }
+      const out = (b.output2 || []).filter(o => o && o.stck_bsop_date === date && o.stck_cntg_hour);
+      if (!out.length) break;
+      let min = '999999';
+      for (const o of out) { rows.set(o.stck_cntg_hour, { t: date + o.stck_cntg_hour.slice(0, 4), o: N(o.stck_oprc), h: N(o.stck_hgpr), l: N(o.stck_lwpr), c: N(o.stck_prpr), v: N(o.cntg_vol) }); if (o.stck_cntg_hour < min) min = o.stck_cntg_hour; }
+      if (min <= '090000') break;
+      hour = minusMin(min);
+      await sleep(60);
+    }
+    if (rows.size) return [...rows.values()].filter(p => p.c > 0).sort((a, b) => a.t < b.t ? -1 : 1);
+  }
+  return [];
+}
+
+async function krPeriod(code, t, token, env) {
+  const pages = { D: 3, W: 2, M: 2, Y: 1 }[t];
+  let end = ymd(kstNow()); const rows = new Map();
+  for (let i = 0; i < pages; i++) {
+    const b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice', 'FHKST03010100', { FID_COND_MRKT_DIV_CODE: 'J', FID_INPUT_ISCD: code, FID_INPUT_DATE_1: '19800101', FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: t, FID_ORG_ADJ_PRC: '0' }, token, env);
+    const out = (b.output2 || []).filter(o => o && o.stck_bsop_date && N(o.stck_clpr));
+    if (!out.length) break;
+    let min = '99999999';
+    for (const o of out) { rows.set(o.stck_bsop_date, { t: o.stck_bsop_date, o: N(o.stck_oprc), h: N(o.stck_hgpr), l: N(o.stck_lwpr), c: N(o.stck_clpr), v: N(o.acml_vol) }); if (o.stck_bsop_date < min) min = o.stck_bsop_date; }
+    if (out.length < 90) break;
+    const d = new Date(Date.UTC(+min.slice(0, 4), +min.slice(4, 6) - 1, +min.slice(6, 8)) - 86400e3); end = ymd(d);
+    await sleep(60);
+  }
+  return [...rows.values()].sort((a, b) => a.t < b.t ? -1 : 1);
+}
+
+async function usMinutes(excd, sym, token, env) {
+  const rows = new Map(); let next = '', keyb = '';
+  for (let i = 0; i < 4; i++) {
+    const b = await kisGet('/uapi/overseas-price/v1/quotations/inquire-time-itemchartprice', 'HHDFS76950200', { AUTH: '', EXCD: excd, SYMB: sym, NMIN: '1', PINC: '1', NEXT: next, NREC: '120', FILL: '', KEYB: keyb }, token, env);
+    const out = (b.output2 || []).filter(o => o && o.kymd && o.khms && N(o.last));
+    if (!out.length) break;
+    for (const o of out) rows.set(o.kymd + o.khms, { t: o.kymd + o.khms.slice(0, 4), o: N(o.open), h: N(o.high), l: N(o.low), c: N(o.last), v: N(o.evol) });
+    const lastRow = out[out.length - 1]; if (!lastRow.xymd || !lastRow.xhms || out.length < 100) break;
+    next = '1'; keyb = lastRow.xymd + lastRow.xhms; await sleep(60);
+  }
+  return [...rows.values()].sort((a, b) => a.t < b.t ? -1 : 1);
+}
+
+async function usPeriod(excd, sym, t, token, env) {
+  const gubn = { D: '0', W: '1', M: '2', Y: '2' }[t], pages = t === 'D' ? 3 : 2;
+  const rows = new Map(); let bymd = '';
+  for (let i = 0; i < pages; i++) {
+    const b = await kisGet('/uapi/overseas-price/v1/quotations/dailyprice', 'HHDFS76240000', { AUTH: '', EXCD: excd, SYMB: sym, GUBN: gubn, BYMD: bymd, MODP: '1' }, token, env);
+    const out = (b.output2 || []).filter(o => o && o.xymd && N(o.clos));
+    if (!out.length) break;
+    let min = '99999999';
+    for (const o of out) { rows.set(o.xymd, { t: o.xymd, o: N(o.open), h: N(o.high), l: N(o.low), c: N(o.clos), v: N(o.tvol) }); if (o.xymd < min) min = o.xymd; }
+    if (out.length < 90) break;
+    const d = new Date(Date.UTC(+min.slice(0, 4), +min.slice(4, 6) - 1, +min.slice(6, 8)) - 86400e3); bymd = ymd(d);
+    await sleep(60);
+  }
+  let pts = [...rows.values()].sort((a, b) => a.t < b.t ? -1 : 1);
+  if (t === 'Y') {   // 월봉을 연봉으로 합치기
+    const y = new Map();
+    for (const p of pts) { const k = p.t.slice(0, 4); const q = y.get(k); if (!q) y.set(k, { ...p, t: k + '1231' }); else { q.h = Math.max(q.h, p.h); q.l = Math.min(q.l, p.l); q.c = p.c; q.v += p.v; } }
+    pts = [...y.values()];
+  }
+  return pts;
+}
+
+async function chart(code, t, token, env, ctx) {
+  const key = `https://kis-chart.cache/${encodeURIComponent(code)}/${t}`;
+  const hit = await caches.default.match(key);
+  if (hit) return hit.json();
+  let pts, extra = {};
+  if (code.includes(':')) {
+    const [excd, sym] = code.split(':');
+    pts = t === '1m' ? await usMinutes(excd, sym, token, env) : await usPeriod(excd, sym, t, token, env);
+    const q = await overseas(excd, sym, token, env);   // 원화로 바꾸기 위한 환율
+    const fx = q.fx || 0;
+    if (fx) pts = pts.map(p => ({ ...p, o: p.o * fx, h: p.h * fx, l: p.l * fx, c: p.c * fx }));
+    extra = { cur: 'USD', fx };
+  } else {
+    pts = t === '1m' ? await krMinutes(code, token, env) : await krPeriod(code, t, token, env);
+  }
+  const body = { ok: true, t: Date.now(), pts, ...extra };
+  const ttl = t === '1m' ? 20 : t === 'D' ? 300 : 3600;
+  ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${ttl}` } })));
+  return body;
+}
 // 초당 호출 제한(EGW00201)에 걸리면 잠깐 쉬었다가 두 번까지 다시 시도
 async function withRetry(fn) {
   let r = await fn();
@@ -143,6 +259,13 @@ export default {
         ctx.waitUntil(caches.default.put(key, r.clone()));
       }
       return new Response(r.body, { status: 200, headers: { 'Content-Type': 'application/zip', 'Cache-Control': 'no-store', ...h } });
+    }
+    if (url.pathname === '/chart') {
+      const c = (url.searchParams.get('code') || '').trim().toUpperCase(), t = url.searchParams.get('t') || 'D';
+      if (!(/^[0-9A-Z]{6}$/.test(c) || /^(NAS|NYS|AMS):[A-Z0-9.\-]{1,12}$/.test(c))) return json({ ok: false, error: '종목코드가 잘못됐어요' }, 400, h);
+      if (!['1m', 'D', 'W', 'M', 'Y'].includes(t)) return json({ ok: false, error: '차트 종류가 잘못됐어요' }, 400, h);
+      try { return json(await chart(c, t, await getToken(env, ctx), env, ctx), 200, h); }
+      catch (e) { return json({ ok: false, error: '차트: ' + String(e.message || e) }, 502, h); }
     }
     if (url.pathname !== '/price') return json({ ok: false, error: '없는 주소' }, 404, h);
 
