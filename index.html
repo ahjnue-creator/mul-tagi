@@ -69,7 +69,7 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 .hidtg{display:flex;align-items:center;justify-content:center;gap:4px;width:52px;height:30px;min-height:30px;margin:14px auto 0;padding:0;border-radius:15px;background:transparent}.hidtg i{width:5px;height:5px;border-radius:50%;background:var(--mute);opacity:.7}.hidtg.on{background:var(--card)}.hidtg:active{transform:none;background:var(--fill)}.gcard.hidc .item .nm,.gcard.hidc .item .r,.gcard.hidc .item .qp{opacity:.55}
 .sdel:active{transform:none;filter:brightness(.92)}
 .item.drag{transition:none}
-.item:active{filter:brightness(.97);transform:none}
+.item:active{transform:scale(.97);background:color-mix(in srgb,var(--blue) 8%,var(--card))!important;transition:transform .12s,background .15s}html.glass .item:active{background:color-mix(in srgb,var(--blue) 9%,transparent)!important}.item.drag:active,.srow.lift .item:active{transform:none}
 .item b{display:block;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item small{display:block;font-size:13px;color:var(--mute);margin-top:2px;line-height:1.4}
 .item .chev{color:var(--mute);font-size:22px;line-height:1}.item .r{text-align:right;white-space:nowrap}.item .r b{font-size:15px}
@@ -588,7 +588,7 @@ addEventListener('popstate',e=>{const v=e.state?.v||'home';try{save()}catch(_){}
   addEventListener('touchend',()=>end(true));addEventListener('touchcancel',()=>end(false));
 }
 mqW.addEventListener?.('change',()=>show(view));
-function openStock(i,from){save();S.sel=i;applyStock(cur().d);drawChips();const r=!mqW.matches&&from?from.getBoundingClientRect():null;show('calc');setTimeout(()=>loadChart(),0);if(r)zoomIn(r)}
+function openStock(i,from){save();S.sel=i;applyStock(cur().d);drawChips();const r=!mqW.matches&&from?from.getBoundingClientRect():null;show('calc');setTimeout(()=>loadChart(),0);}
 // 누른 종목 줄이 그 자리에서 종목 화면으로 커지는 효과
 function zoomIn(r){const v=$('vCalc');if(!v.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const b=v.getBoundingClientRect(),t=Math.max(0,r.top-b.top),bt=Math.max(0,b.height-(r.bottom-b.top)),l=Math.max(0,r.left-b.left),rt=Math.max(0,b.width-(r.right-b.left));
   v.animate([{clipPath:`inset(${t}px ${rt}px ${bt}px ${l}px round 20px)`,opacity:.55},{clipPath:`inset(0px 0px 0px 0px round 0px)`,opacity:1}],{duration:460,easing:'cubic-bezier(.25,.9,.35,1.05)'})}
