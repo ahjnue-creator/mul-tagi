@@ -108,7 +108,7 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 </section>
 <p class="sgrp">백업 · 복원</p>
 <section>
-  <div class="opt"><div><b>백업 파일 저장</b><small>백업_날짜.txt 파일로 저장 (파일 앱·카톡 등)</small></div><button type="button" class="copy pri" id="bkFile" style="flex:none">저장</button></div>
+  <div class="opt"><div><b>백업 파일 저장</b><small>stock_cal_backup_날짜.txt 파일로 저장 (파일 앱·카톡 등)</small></div><button type="button" class="copy pri" id="bkFile" style="flex:none">저장</button></div>
   <div class="opt"><div><b>백업 파일 불러오기</b><small>저장해 둔 백업 파일을 골라 복원</small></div><button type="button" class="copy" id="bkLoad" style="flex:none">불러오기</button><input type="file" id="bkPick" accept=".txt,.json,text/plain,application/json" hidden></div>
   <div class="opt"><div><b>접속 코드도 포함</b><small>켜면 새 앱에서 시세 접속 코드를 다시 안 넣어도 돼요</small></div><label class="sw"><input type="checkbox" id="bkKey" aria-label="접속 코드도 포함"><span></span></label></div>
   <details class="bkx" style="padding:10px 0 4px"><summary style="font-size:14px;font-weight:600;color:var(--sub);cursor:pointer">코드로 백업·복원 (예전 방식)</summary>
@@ -619,7 +619,7 @@ function doRestore(txt){return (async()=>{let d;try{d=await readBackup(txt)}catc
   try{localStorage.setItem(K2,JSON.stringify(ns))}catch(e){toast('저장하지 못했어요');return}
   sessionStorage.setItem('mulTagi.restored',String(n));location.replace(location.pathname)})()}
 $('bkRestore').addEventListener('click',()=>doRestore($('bkIn').value));
-$('bkFile').addEventListener('click',async()=>{save();const t=getBackup(),d=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),name=`백업_${d}.txt`,f=new File([t],name,{type:'text/plain'});
+$('bkFile').addEventListener('click',async()=>{save();const t=getBackup(),d=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),name=`stock_cal_backup_${d}.txt`,f=new File([t],name,{type:'text/plain'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});toast(`${name}을(를) 저장했어요`)}catch(e){if(e&&e.name!=='AbortError')dl()}}else dl();
   function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast(`${name} 파일을 받았어요`)}});
 $('bkLoad').addEventListener('click',()=>{$('bkPick').value='';$('bkPick').click()});
