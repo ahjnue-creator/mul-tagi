@@ -108,12 +108,15 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 </section>
 <p class="sgrp">백업 · 복원</p>
 <section>
-  <div class="opt"><div><b>백업 코드 복사</b><small>종목·평단·매수 기록과 설정을 코드 하나로 복사</small></div><div style="display:flex;gap:6px;flex:none"><button type="button" class="copy" id="bkShare">공유</button><button type="button" class="copy pri" id="bkCopy">복사</button></div></div>
+  <div class="opt"><div><b>백업 파일 저장</b><small>백업_날짜.txt 파일로 저장 (파일 앱·카톡 등)</small></div><button type="button" class="copy pri" id="bkFile" style="flex:none">저장</button></div>
+  <div class="opt"><div><b>백업 파일 불러오기</b><small>저장해 둔 백업 파일을 골라 복원</small></div><button type="button" class="copy" id="bkLoad" style="flex:none">불러오기</button><input type="file" id="bkPick" accept=".txt,.json,text/plain,application/json" hidden></div>
   <div class="opt"><div><b>접속 코드도 포함</b><small>켜면 새 앱에서 시세 접속 코드를 다시 안 넣어도 돼요</small></div><label class="sw"><input type="checkbox" id="bkKey" aria-label="접속 코드도 포함"><span></span></label></div>
+  <details class="bkx" style="padding:10px 0 4px"><summary style="font-size:14px;font-weight:600;color:var(--sub);cursor:pointer">코드로 백업·복원 (예전 방식)</summary>
+  <div class="opt"><div><b>백업 코드 복사</b><small>코드를 복사해서 직접 보관</small></div><div style="display:flex;gap:6px;flex:none"><button type="button" class="copy" id="bkShare">공유</button><button type="button" class="copy" id="bkCopy">복사</button></div></div>
   <textarea id="bkOut" readonly hidden rows="3" style="width:100%;font-size:12px;border-radius:12px;border:0;background:var(--fill);padding:10px;margin:4px 0 10px;word-break:break-all;color:var(--sub)"></textarea>
   <div style="padding:12px 0 4px"><label for="bkIn" style="display:block;font-size:14px;font-weight:600;margin-bottom:6px">백업 코드로 복원</label>
   <textarea id="bkIn" rows="3" placeholder="복사한 백업 코드를 여기에 붙여 넣으세요" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font-size:13px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px;color:var(--ink)"></textarea>
-  <button type="button" class="reset" id="bkRestore" style="margin-top:8px">복원하기</button></div>
+  <button type="button" class="reset" id="bkRestore" style="margin-top:8px">복원하기</button></div></details>
   <p class="hint" style="margin:6px 0 12px">복원하면 이 기기의 종목이 백업 내용으로 바뀌어요. 비밀번호 잠금은 백업에 들어가지 않으니 새 앱에서 다시 설정해 주세요. 백업 코드는 다른 사람이나 채팅에 붙여 넣지 마세요.</p>
 </section>
 <p class="hint" style="padding:0 6px">설정은 모든 종목에 똑같이 적용되고, 이 기기에만 저장돼요.</p>
@@ -608,13 +611,19 @@ $('monoSw').addEventListener('change',()=>{$('stealthOn').checked=$('monoSw').ch
 $('setBtn').addEventListener('click',()=>{if(TOUR){toast('둘러보기 중에는 설정을 열 수 없어요');return}save();show('set');prepBackup()});$('bkKey').addEventListener('change',prepBackup);$('bkCopy').addEventListener('click',async()=>{save();const t=getBackup(),o=$('bkOut');o.value=t;o.hidden=false;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}if(!ok){o.readOnly=false;o.focus();o.setSelectionRange(0,t.length);try{ok=document.execCommand('copy')}catch(e){}o.readOnly=true}toast(ok?`백업 코드를 복사했어요 · 종목 ${S.stocks.filter(x=>!isBlank(x)).length}개`:'아래 코드를 길게 눌러 전체 복사해 주세요')});
 $('bkShare').addEventListener('click',async()=>{save();const t=getBackup();$('bkOut').value=t;$('bkOut').hidden=false;
   if(navigator.share){try{await navigator.share({text:t})}catch(e){}}else{try{await navigator.clipboard.writeText(t);toast('공유를 지원하지 않아 복사했어요')}catch(e){toast('아래 코드를 길게 눌러 전체 복사해 주세요')}}});
-$('bkRestore').addEventListener('click',async()=>{let d;try{d=await readBackup($('bkIn').value)}catch(e){toast(typeof e==='string'?e:'백업 코드가 올바르지 않아요');return}
+function doRestore(txt){return (async()=>{let d;try{d=await readBackup(txt)}catch(e){toast(typeof e==='string'?e:'백업 코드가 올바르지 않아요');return}
   const n=d.stocks.filter(x=>!isBlank(x)).length,now=S.stocks.filter(x=>!isBlank(x)).length;
   if(!confirm(`지금 종목 ${now}개를 백업의 종목 ${n}개로 바꿀까요?`))return;
   const opt={...(S.opt||{}),...(d.opt||{})};if(!d.opt||!('liveKey' in d.opt))opt.liveKey=(S.opt||{}).liveKey||'';
   const ns={stocks:d.stocks.length?d.stocks:S.stocks,sel:0,opt,sort:d.sort||S.sort,accts:[...new Set([...(d.accts||[]),...d.stocks.map(x=>x.d?.acct).filter(Boolean)])]};
   try{localStorage.setItem(K2,JSON.stringify(ns))}catch(e){toast('저장하지 못했어요');return}
-  sessionStorage.setItem('mulTagi.restored',String(n));location.replace(location.pathname)});
+  sessionStorage.setItem('mulTagi.restored',String(n));location.replace(location.pathname)})()}
+$('bkRestore').addEventListener('click',()=>doRestore($('bkIn').value));
+$('bkFile').addEventListener('click',async()=>{save();const t=getBackup(),d=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),name=`백업_${d}.txt`,f=new File([t],name,{type:'text/plain'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});toast(`${name}을(를) 저장했어요`)}catch(e){if(e&&e.name!=='AbortError')dl()}}else dl();
+  function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast(`${name} 파일을 받았어요`)}});
+$('bkLoad').addEventListener('click',()=>{$('bkPick').value='';$('bkPick').click()});
+$('bkPick').addEventListener('change',async()=>{const f=$('bkPick').files[0];if(!f)return;if(f.size>2e6){toast('백업 파일이 아니에요');return}doRestore(await f.text())});
 try{const r=sessionStorage.getItem('mulTagi.restored');if(r!=null){sessionStorage.removeItem('mulTagi.restored');setTimeout(()=>toast(`종목 ${r}개를 복원했어요`),300)}}catch(e){}
 $('setBack').addEventListener('click',()=>{save();show('home')});
 $('backBtn').addEventListener('click',()=>{save();show('home')});
