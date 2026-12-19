@@ -282,7 +282,7 @@ select{width:100%;font:600 16px Pretendard,-apple-system,sans-serif;padding:13px
 <div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-label="잠금 화면"><div class="lk">
   <img class="ic" src="icon-192.png" alt="" width="64" height="64">
   <div id="lkMain" style="display:contents">
-    <h1 id="lkT">비밀번호를 입력해 주세요</h1><p id="lkS">물타기 계산기</p>
+    <h1 id="lkT">비밀번호를 입력해 주세요</h1><p id="lkS">Stock cal.</p>
     <div class="dots" id="lkD"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="pad" id="lkP"><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button><button type="button">5</button><button type="button">6</button><button type="button">7</button><button type="button">8</button><button type="button">9</button><button type="button" class="s" data-k="x" id="lkX">취소</button><button type="button">0</button><button type="button" class="s" data-k="b" aria-label="지우기">⌫</button></div>
     <div class="pat" id="lkPat" hidden><svg id="lkSvg" viewBox="0 0 264 264" aria-hidden="true"></svg><i class="pd" style="left:44px;top:44px"></i><i class="pd" style="left:132px;top:44px"></i><i class="pd" style="left:220px;top:44px"></i><i class="pd" style="left:44px;top:132px"></i><i class="pd" style="left:132px;top:132px"></i><i class="pd" style="left:220px;top:132px"></i><i class="pd" style="left:44px;top:220px"></i><i class="pd" style="left:132px;top:220px"></i><i class="pd" style="left:220px;top:220px"></i></div>
@@ -827,7 +827,7 @@ function patAt(e){const r=$('lkPat').getBoundingClientRect(),k=PAT/r.width;retur
 function patHit(p){for(let i=0;i<9;i++){const [x,y]=patCenter(i);if(!pSeq.includes(i)&&Math.hypot(p[0]-x,p[1]-y)<36){const l=pSeq[pSeq.length-1];
   if(l!=null){const m=(l+i)/2;if(Number.isInteger(m)&&(l%3+i%3)%2===0&&(Math.floor(l/3)+Math.floor(i/3))%2===0&&!pSeq.includes(m))pSeq.push(m)}pSeq.push(i)}}}
 function flashBad(){if(lkType==='pattern'){patDraw(true);setTimeout(()=>{if(!pDraw){pSeq=[];patDraw()}},650)}else{$('lkD').classList.remove('shake');void $('lkD').offsetWidth;$('lkD').classList.add('shake')}}
-function drawLock(){const T=LKT[lkType];$('lkT').textContent=T[lkMode]||'';const s=$('lkS');s.textContent=lkMsg||lkHint||(lkType==='pattern'&&lkMode==='set1'?'점을 4개 이상 이어 주세요':'물타기 계산기');s.className=lkMsg?'err':lkHint?'hint2':'';
+function drawLock(){const T=LKT[lkType];$('lkT').textContent=T[lkMode]||'';const s=$('lkS');s.textContent=lkMsg||lkHint||(lkType==='pattern'&&lkMode==='set1'?'점을 4개 이상 이어 주세요':'Stock cal.');s.className=lkMsg?'err':lkHint?'hint2':'';
   const pat=lkType==='pattern';$('lkD').hidden=pat;$('lkP').hidden=pat;$('lkPat').hidden=!pat;$('lkPX').hidden=!pat||lkMode==='unlock';
   [...$('lkD').children].forEach((d,i)=>d.classList.toggle('on',i<lkBuf.length));$('lkX').classList.toggle('hide',lkMode==='unlock');$('lkF').hidden=!(lkMode==='unlock'||lkMode==='verify');
   $('lkF').textContent=pat?'패턴을 잊으셨나요?':'비밀번호를 잊으셨나요?';const sw=$('lkSw');sw.hidden=lkMode!=='set1';sw.textContent=pat?'숫자 비밀번호로 정하기':'패턴으로 정하기'}
