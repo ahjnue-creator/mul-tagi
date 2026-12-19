@@ -814,11 +814,11 @@ async function hashPin(pin,salt){const t=salt+':'+pin;
   if(self.crypto?.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
   let h1=0x811c9dc5,h2=7;for(const ch of t){h1=Math.imul(h1^ch.charCodeAt(0),16777619);h2=Math.imul(h2,31)+ch.charCodeAt(0)|0}return 'f'+(h1>>>0).toString(16)+(h2>>>0).toString(16)}
 let lkMode=null,lkBuf='',lkFirst='',lkCb=null,fails=0,lkUntil=0,hiddenAt=0,lkMsg='',lkBusy=false;
-function closeLock(){$('lock').hidden=true;document.documentElement.classList.remove('locked');lkMode=null}
+function closeLock(){lkSkip=false;$('lock').hidden=true;document.documentElement.classList.remove('locked');lkMode=null}
 function syncLockUI(){const L=lockData();$('lockOn').checked=!!L;if(L)$('lockType').value=L.type||'pin';$('lockSet').classList.toggle('open',!!L);$('lockAfter').value=String(L?.after??5)}
 const LKT={pin:{unlock:'비밀번호를 입력해 주세요',verify:'지금 비밀번호를 입력해 주세요',set1:'새 비밀번호 6자리를 정해 주세요',set2:'한 번 더 입력해 주세요'},
   pattern:{unlock:'패턴을 그려 주세요',verify:'지금 패턴을 그려 주세요',set1:'새 패턴을 그려 주세요',set2:'한 번 더 그려 주세요'}};
-let lkHint='',lkType='pin',pSeq=[],pDraw=false,pPt=null;
+let lkHint='',lkSkip=false,lkType='pin',pSeq=[],pDraw=false,pPt=null;
 const PAT=264,PC=[44,132,220],patCenter=i=>[PC[i%3],PC[Math.floor(i/3)]];
 function patDraw(bad){const pts=pSeq.map(patCenter);if(pDraw&&pPt)pts.push(pPt);const col=bad?'var(--up)':'var(--blue)';
   $('lkSvg').innerHTML=pts.length>1?`<polyline points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>`:'';
@@ -829,9 +829,9 @@ function patHit(p){for(let i=0;i<9;i++){const [x,y]=patCenter(i);if(!pSeq.includ
 function flashBad(){if(lkType==='pattern'){patDraw(true);setTimeout(()=>{if(!pDraw){pSeq=[];patDraw()}},650)}else{$('lkD').classList.remove('shake');void $('lkD').offsetWidth;$('lkD').classList.add('shake')}}
 function drawLock(){const T=LKT[lkType];$('lkT').textContent=T[lkMode]||'';const s=$('lkS');s.textContent=lkMsg||lkHint||(lkType==='pattern'&&lkMode==='set1'?'점을 4개 이상 이어 주세요':'Stock cal.');s.className=lkMsg?'err':lkHint?'hint2':'';
   const pat=lkType==='pattern';$('lkD').hidden=pat;$('lkP').hidden=pat;$('lkPat').hidden=!pat;$('lkPX').hidden=!pat||lkMode==='unlock';
-  [...$('lkD').children].forEach((d,i)=>d.classList.toggle('on',i<lkBuf.length));$('lkX').classList.toggle('hide',lkMode==='unlock');$('lkF').hidden=!(lkMode==='unlock'||lkMode==='verify');
+  [...$('lkD').children].forEach((d,i)=>d.classList.toggle('on',i<lkBuf.length));$('lkX').classList.toggle('hide',lkMode==='unlock');$('lkX').textContent=$('lkPX').textContent=lkSkip?'나중에':'취소';$('lkF').hidden=!(lkMode==='unlock'||lkMode==='verify');
   $('lkF').textContent=pat?'패턴을 잊으셨나요?':'비밀번호를 잊으셨나요?';const sw=$('lkSw');sw.hidden=lkMode!=='set1';sw.textContent=pat?'숫자 비밀번호로 정하기':'패턴으로 정하기'}
-function openLock(mode,cb,type,hint){lkHint=hint||'';lkMode=mode;lkCb=cb||null;lkBuf='';lkMsg='';pSeq=[];pDraw=false;lkType=type||(lockData()?.type)||'pin';patDraw();$('lkMain').style.display='contents';$('lkForgot').hidden=true;drawLock();$('lock').hidden=false;document.documentElement.classList.add('locked')}
+function openLock(mode,cb,type,hint,skip){lkHint=hint||'';lkSkip=!!skip;lkMode=mode;lkCb=cb||null;lkBuf='';lkMsg='';pSeq=[];pDraw=false;lkType=type||(lockData()?.type)||'pin';patDraw();$('lkMain').style.display='contents';$('lkForgot').hidden=true;drawLock();$('lock').hidden=false;document.documentElement.classList.add('locked')}
 async function lkDone(){
   lkBusy=true;const pin=lkBuf;lkBuf='';const pat=lkType==='pattern',word=pat?'패턴이':'비밀번호가';let ok=false;
   if(lkMode==='unlock'||lkMode==='verify'){const L=lockData();
@@ -876,7 +876,8 @@ $('lockType').addEventListener('change',()=>{const L=lockData(),t=$('lockType').
 $('lockChange').addEventListener('click',()=>openLock('verify',ok=>{if(ok)openLock('set1',ok2=>{syncLockUI();if(ok2)toast('비밀번호를 바꿨어요')})}));
 $('lockAfter').addEventListener('change',()=>{const L=lockData();if(L){L.after=Number($('lockAfter').value);saveLock(L);toast('자동 잠금 시간을 바꿨어요')}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}const L=lockData();if(L&&!lkMode&&hiddenAt&&Date.now()-hiddenAt>=(L.after??5)*60000)openLock('unlock')});
-const start=d=>{const v=d?.S||load();if(v){S=v;S.sel=Math.min(S.sel|0,S.stocks.length-1)}applyOpt(S.opt||{});applyStock(cur().d);drawChips();try{history.replaceState({v:'home'},'',location.pathname+location.search)}catch(e){}showView('home');poll();syncLockUI();if(lockData())openLock('unlock');else document.documentElement.classList.remove('locked')};
+const start=d=>{const fr=firstRun();const v=d?.S||load();if(v){S=v;S.sel=Math.min(S.sel|0,S.stocks.length-1)}applyOpt(S.opt||{});applyStock(cur().d);drawChips();try{history.replaceState({v:'home'},'',location.pathname+location.search)}catch(e){}showView('home');poll();syncLockUI();if(lockData())openLock('unlock');else if(fr){openLock('set1',ok=>{try{localStorage.setItem(FR,'1')}catch(e){}syncLockUI();toast(ok?(lockData()?.type==='pattern'?'패턴 잠금을 켰어요':'비밀번호 잠금을 켰어요'):'잠금은 설정에서 언제든 켤 수 있어요')},'pin','처음 쓰기 전에 앱 잠금을 정해 주세요',true)}else document.documentElement.classList.remove('locked')};
+const FR='mulTagi.setup';function firstRun(){try{if(localStorage.getItem(FR))return false;if(localStorage.getItem(K1)||localStorage.getItem(K2)){localStorage.setItem(FR,'1');return false}return true}catch(e){return false}}
 window.claude?.hot?.snapshot(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
