@@ -50,7 +50,10 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 .sorts button{flex:none;min-height:36px;padding:0 14px;font-size:14px;border-radius:99px;background:transparent;color:var(--mute)}
 .sorts button.on{background:var(--card);color:var(--ink)}
 .list{margin-top:14px;padding:6px 0;overflow:hidden}
-.item .qp{font-size:15px}.item .qp em{font-style:normal;font-size:12px;font-weight:600;margin-left:6px;color:var(--mute)}.item .qp em.up{color:var(--up)}.item .qp em.dn{color:var(--dn)}.item small.pl{font-size:12px;font-weight:600}.item small.pl.up{color:var(--up)}.item small.pl.dn{color:var(--dn)}.item{grid-template-columns:minmax(0,1fr) auto auto!important}
+.item .qp{font-size:15px}.item .qp em{font-style:normal;font-size:12px;font-weight:600;margin-left:6px;color:var(--mute)}.item .qp em.up{color:var(--up)}.item .qp em.dn{color:var(--dn)}.msw{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--sub);cursor:pointer;-webkit-user-select:none;user-select:none}.msw input{position:absolute;opacity:0;width:1px;height:1px}.msw i{position:relative;width:60px;height:30px;border-radius:99px;background:light-dark(#c7c7cc,#48484a);transition:background .2s;flex:none}.msw i::after{content:"";position:absolute;top:3px;left:3px;width:34px;height:24px;border-radius:99px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);transition:transform .25s cubic-bezier(.3,1.3,.5,1)}.msw input:checked+i{background:var(--blue)}.msw input:checked+i::after{transform:translateX(20px)}.msw input:focus-visible+i{outline:2px solid var(--blue);outline-offset:2px}.seg.mono button{min-height:32px;padding:0 10px;font-size:13px}
+#vHome.mono .up,#vHome.mono .dn,#vHome.mono .item .qp em.up,#vHome.mono .item .qp em.dn,#vHome.mono .item small.pl.up,#vHome.mono .item small.pl.dn{color:var(--sub)!important}
+#vHome.mono .item .qp em,#vHome.mono .item small.pl,#vHome.mono .nm small.avl{color:var(--sub)!important}
+.item small.pl{font-size:12px;font-weight:600}.item small.pl.up{color:var(--up)}.item small.pl.dn{color:var(--dn)}.item{grid-template-columns:minmax(0,1fr) auto auto!important}
 .item{min-height:62px!important;padding-top:11px!important;padding-bottom:11px!important}
 .item{position:relative;z-index:1;background:var(--card)!important;transition:transform .25s cubic-bezier(.2,.8,.2,1);touch-action:pan-y;user-select:none;-webkit-user-select:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;padding:14px 20px;border-radius:0;min-height:60px;color:var(--ink);font-weight:400}
 .srow{position:relative;overflow:hidden;transition:transform .18s ease;-webkit-touch-callout:none}.srow.lift{transition:none;z-index:3;box-shadow:0 12px 28px rgba(0,0,0,.18);border-radius:14px}.srow.lift .item{background:var(--card)!important}html.dragging,html.dragging *{user-select:none;-webkit-user-select:none}.srow+.srow{border-top:1px solid var(--line)}
@@ -66,7 +69,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 .addbig{width:100%;background:var(--blue);color:#fff;margin-top:12px}
 .back{padding-left:10px!important;font-size:15px!important}
 </style>
-<div class="hhead"><h1>내 종목</h1><button class="copy pri" id="homeAdd" type="button">+ 종목</button></div>
+<div class="hhead"><h1 id="homeT">내 종목</h1><div style="display:flex;gap:8px;align-items:center"><label class="msw" title="무채색으로 보기"><input type="checkbox" id="monoSw" role="switch" aria-label="무채색으로 보기"><i></i></label><button class="copy pri" id="homeAdd" type="button">+ 종목</button></div></div>
 <section class="list" id="hList"></section>
 <button class="fab" id="setBtn" type="button" aria-label="설정"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 <style>.fab{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:56px;height:56px;min-height:0;padding:0;border-radius:50%;background:var(--card);color:var(--sub);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.16);z-index:8}.fab:active{transform:scale(.94)}</style>
@@ -87,6 +90,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
     <div><label for="liveUrl">중계 서버 주소</label><input id="liveUrl" placeholder="https://….workers.dev" autocomplete="off" inputmode="url" style="text-align:left"></div>
     <div><label for="liveKey">접속 코드</label><input id="liveKey" type="password" autocomplete="off" style="text-align:left"></div>
   </div><div style="display:flex;align-items:center;gap:10px;padding:0 0 12px"><button type="button" class="reset" id="liveTest" style="margin:0;width:auto;padding:0 16px">연결 확인</button><small class="hint" id="liveState" style="margin:0"></small></div></div></div>
+  <input type="checkbox" id="stealthOn" hidden>
   <div class="opt"><div><b>비밀번호 잠금</b><small>앱을 열 때 숫자 비밀번호나 패턴 확인</small></div><label class="sw"><input type="checkbox" id="lockOn" aria-label="비밀번호 잠금"><span></span></label></div>
   <div class="opt"><div><b>잠금 방식</b><small>숫자 6자리 또는 패턴</small></div><select id="lockType" style="width:auto;min-width:120px"><option value="pin">숫자 6자리</option><option value="pattern">패턴</option></select></div>
   <div class="fees" id="lockSet"><div><div class="g2" style="padding:4px 0 12px;align-items:end">
@@ -292,7 +296,7 @@ select{width:100%;font:600 16px Pretendard,-apple-system,sans-serif;padding:13px
 {
 const $=id=>document.getElementById(id);
 const K1='mulTagi.v1',K2='mulTagi.v2';
-const PF=['name','code','avg','qty','usdAvg','fx','tgt','tp'],OF=['fee','tax','liveUrl','liveKey'],C=['feeOn','fracOn','liveOn'];
+const PF=['name','code','avg','qty','usdAvg','fx','tgt','tp'],OF=['fee','tax','liveUrl','liveKey'],C=['feeOn','fracOn','liveOn','stealthOn'];
 const M=new Set(['avg','qty','usdAvg','fx','tgt','tp']);
 const num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:0};
 const fmt=(n,d)=>n.toLocaleString('ko-KR',{maximumFractionDigits:d??(Math.abs(n)<100?2:0)});
@@ -442,6 +446,7 @@ const avLine=m=>m.na?`평단 ${fmt(m.na)}원`:'';
 const isBlank=s=>!(s.d.name||'').trim()&&!num(s.d.avg)&&!num(s.d.qty)&&!(s.d.code||'').trim()&&!(s.d.buys||[]).some(b=>num(b.q)||num(b.p));
 function renderHome(){
   const o=optNow(),ms=S.stocks.map((s,i)=>({i,s,m:metrics(s.d,o)}));
+  const mono=$('stealthOn').checked;$('vHome').classList.toggle('mono',mono);$('monoSw').checked=mono;
   const C0=ms.reduce((t,x)=>t+x.m.cost,0),RL=ms.reduce((t,x)=>t+(x.m.real||0),0),n=ms.filter(x=>x.m.na).length;
   const k='manual';document.querySelectorAll('#sorts button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   const ord=ms.filter(x=>!isBlank(x.s));
@@ -477,6 +482,7 @@ function openStock(i){save();S.sel=i;applyStock(cur().d);drawChips();show('calc'
 function addStock(){save();const e=S.stocks.findIndex(x=>!x.d.name?.trim()&&!num(x.d.avg)&&!num(x.d.qty));if(e>=0)S.sel=e;else{S.stocks.push(newStock());S.sel=S.stocks.length-1}applyStock(cur().d);drawChips();show('calc');$('name').focus();toast('새 종목을 추가했어요. 이름부터 적어 주세요')}
 $('hList').addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-add]');if(!b)return;if(b.dataset.add){if(!cur().d.name&&!num(cur().d.avg)){show('calc');$('name').focus()}else addStock()}else openStock(+b.dataset.open)});
 $('homeAdd').addEventListener('click',addStock);
+$('monoSw').addEventListener('change',()=>{$('stealthOn').checked=$('monoSw').checked;S.opt=optNow();persist();renderHome()});
 $('setBtn').addEventListener('click',()=>{save();show('set')});$('setBack').addEventListener('click',()=>{save();show('home')});
 $('backBtn').addEventListener('click',()=>{save();show('home')});
 function deleteStock(i){save();const prev=clone(S),nm=nameOf(S.stocks[i]);S.stocks.splice(i,1);if(i<S.sel)S.sel--;if(!S.stocks.length)S.stocks.push(newStock());S.sel=Math.min(S.sel,S.stocks.length-1);applyStock(cur().d);drawChips();renderHome();toast(`${nm}을(를) 삭제했어요`,()=>{S=prev;applyOpt(S.opt);applyStock(cur().d);drawChips();renderHome()})}
