@@ -77,7 +77,7 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 .addbig{width:100%;background:var(--blue);color:#fff;margin-top:12px}
 .back{padding-left:10px!important;font-size:15px!important}
 </style>
-<div class="hhead"><h1 id="homeT">내 종목</h1><div style="display:flex;gap:8px;align-items:center;height:30px"><label class="msw" title="무채색으로 보기"><input type="checkbox" id="monoSw" role="switch" aria-label="무채색으로 보기"><i></i></label><button class="copy pri" id="homeAdd" type="button" aria-label="종목 추가" title="종목 추가" style="width:30px;height:30px;min-height:30px;padding:0;border-radius:15px;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+<div class="hhead"><div style="display:flex;align-items:center;min-width:0"><h1 id="homeT">내 종목</h1><button type="button" id="tourTag" hidden>둘러보기</button></div><div style="display:flex;gap:8px;align-items:center;height:30px"><label class="msw" title="무채색으로 보기"><input type="checkbox" id="monoSw" role="switch" aria-label="무채색으로 보기"><i></i></label><button class="copy pri" id="homeAdd" type="button" aria-label="종목 추가" title="종목 추가" style="width:30px;height:30px;min-height:30px;padding:0;border-radius:15px;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
 <div id="hList"></div>
 <button class="fab" id="setBtn" type="button" aria-label="설정"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 <style>.fab{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:56px;height:56px;min-height:0;padding:0;border-radius:50%;background:var(--card);color:var(--sub);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.16);z-index:8}.fab:active{transform:scale(.94)}</style>
@@ -276,6 +276,7 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 </style>
 <style>
 html.locked main{visibility:hidden}
+#tourTag{flex:none;width:auto!important;min-height:0;height:22px;padding:0 9px;margin-left:8px;border-radius:11px;background:var(--card);color:var(--mute);font-size:11px;font-weight:600;vertical-align:middle}.hhead h1{display:flex;align-items:center}
 [hidden]{display:none!important}
 .lock{position:fixed;inset:0;z-index:50;background:var(--card);display:flex;justify-content:center;overflow:auto}
 .lk{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 64px) 24px calc(env(safe-area-inset-bottom) + 24px);min-height:100%}
@@ -306,6 +307,7 @@ select{width:100%;font:600 16px Pretendard,-apple-system,sans-serif;padding:13px
     <button type="button" class="fg" id="lkPX" hidden>취소</button>
     <button type="button" class="fg" id="lkSw" hidden style="color:var(--blue);font-weight:600">패턴으로 정하기</button>
     <button type="button" class="fg" id="lkF">비밀번호를 잊으셨나요?</button>
+    <button type="button" class="fg" id="lkTour" hidden>둘러보기</button>
   </div>
   <div class="lkf" id="lkForgot" hidden></div>
 </div></div>
@@ -330,7 +332,7 @@ select{width:100%;font:600 16px Pretendard,-apple-system,sans-serif;padding:13px
 <script>
 {
 const $=id=>document.getElementById(id);
-const K1='mulTagi.v1',K2='mulTagi.v2';
+const K1='mulTagi.v1',K2='mulTagi.v2';let TOUR=false;
 const PF=['acct','name','code','avg','qty','usdAvg','fx','tgt','tp'],OF=['fee','tax','liveUrl','liveKey'],C=['feeOn','fracOn','liveOn','stealthOn'];
 const M=new Set(['avg','qty','usdAvg','fx','tgt','tp']);
 const num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:0};
@@ -363,7 +365,7 @@ function readBackup(t){t=String(t||'').normalize('NFKC').replace(/[\s\u200b-\u20
   body+='==='.slice((body.length+3)%4);
   let d;try{d=JSON.parse(b64d(body))}catch(e){throw `코드가 중간에 잘린 것 같아요 (${body.length}자). 백업에서 다시 복사해 주세요`}
   if(!Array.isArray(d.stocks))throw '종목 정보가 없는 코드예요';return d}
-function persist(){try{localStorage.setItem(K2,JSON.stringify(S))}catch(e){}}
+function persist(){if(TOUR)return;try{localStorage.setItem(K2,JSON.stringify(S))}catch(e){}}
 const mqW={matches:false};let view='home';
 function save(){cur().d=fieldsNow();S.opt=optNow();persist();drawChips();if(mqW.matches&&!$('vHome').hidden)renderHome()}
 function load(){
@@ -563,7 +565,7 @@ function addStock(){save();const e=S.stocks.findIndex(x=>!x.d.name?.trim()&&!num
 $('hList').addEventListener('click',e=>{const ht=e.target.closest('[data-hac]');if(ht){S.homeAc=ht.dataset.hac;persist();renderHome();return}if(e.target.closest('[data-hidtg]')){if(showHid||!lockData()){showHid=!showHid;renderHome()}else openLock('verify',ok=>{if(ok){showHid=true;renderHome()}},null,'숨긴 종목을 보려면 확인이 필요해요');return}const sb=e.target.closest('[data-sum]');if(sb){const el=sb.parentElement,o=!el.classList.contains('open');el.classList.toggle('open',o);sb.setAttribute('aria-expanded',o);S.sumOpen=o;persist();return}const b=e.target.closest('[data-open],[data-add]');if(!b)return;if(b.dataset.add){if(!cur().d.name&&!num(cur().d.avg)){show('calc');$('name').focus()}else addStock()}else openStock(+b.dataset.open)});
 $('homeAdd').addEventListener('click',addStock);
 $('monoSw').addEventListener('change',()=>{$('stealthOn').checked=$('monoSw').checked;S.opt=optNow();persist();renderHome()});
-$('setBtn').addEventListener('click',()=>{save();show('set')});$('bkCopy').addEventListener('click',async()=>{save();const t=makeBackup($('bkKey').checked),o=$('bkOut');o.value=t;o.hidden=false;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}if(!ok){o.readOnly=false;o.focus();o.setSelectionRange(0,t.length);try{ok=document.execCommand('copy')}catch(e){}o.readOnly=true}toast(ok?`백업 코드를 복사했어요 · 종목 ${S.stocks.filter(x=>!isBlank(x)).length}개`:'아래 코드를 길게 눌러 전체 복사해 주세요')});
+$('setBtn').addEventListener('click',()=>{if(TOUR){toast('둘러보기 중에는 설정을 열 수 없어요');return}save();show('set')});$('bkCopy').addEventListener('click',async()=>{save();const t=makeBackup($('bkKey').checked),o=$('bkOut');o.value=t;o.hidden=false;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}if(!ok){o.readOnly=false;o.focus();o.setSelectionRange(0,t.length);try{ok=document.execCommand('copy')}catch(e){}o.readOnly=true}toast(ok?`백업 코드를 복사했어요 · 종목 ${S.stocks.filter(x=>!isBlank(x)).length}개`:'아래 코드를 길게 눌러 전체 복사해 주세요')});
 $('bkShare').addEventListener('click',async()=>{save();const t=makeBackup($('bkKey').checked);$('bkOut').value=t;$('bkOut').hidden=false;
   if(navigator.share){try{await navigator.share({text:t})}catch(e){}}else{try{await navigator.clipboard.writeText(t);toast('공유를 지원하지 않아 복사했어요')}catch(e){toast('아래 코드를 길게 눌러 전체 복사해 주세요')}}});
 $('bkRestore').addEventListener('click',()=>{let d;try{d=readBackup($('bkIn').value)}catch(e){toast(typeof e==='string'?e:'백업 코드가 올바르지 않아요');return}
@@ -868,7 +870,7 @@ function patHit(p){for(let i=0;i<9;i++){const [x,y]=patCenter(i);if(!pSeq.includ
 function flashBad(){if(lkType==='pattern'){patDraw(true);setTimeout(()=>{if(!pDraw){pSeq=[];patDraw()}},650)}else{$('lkD').classList.remove('shake');void $('lkD').offsetWidth;$('lkD').classList.add('shake')}}
 function drawLock(){const T=LKT[lkType];$('lkT').textContent=T[lkMode]||'';const s=$('lkS');s.textContent=lkMsg||lkHint||(lkType==='pattern'&&lkMode==='set1'?'점을 4개 이상 이어 주세요':'Stock cal.');s.className=lkMsg?'err':lkHint?'hint2':'';
   const pat=lkType==='pattern';$('lkD').hidden=pat;$('lkP').hidden=pat;$('lkPat').hidden=!pat;$('lkPX').hidden=!pat||lkMode==='unlock';
-  [...$('lkD').children].forEach((d,i)=>d.classList.toggle('on',i<lkBuf.length));$('lkX').classList.toggle('hide',lkMode==='unlock');$('lkX').textContent=$('lkPX').textContent=lkSkip?'나중에':'취소';$('lkF').hidden=!(lkMode==='unlock'||lkMode==='verify');
+  [...$('lkD').children].forEach((d,i)=>d.classList.toggle('on',i<lkBuf.length));$('lkX').classList.toggle('hide',lkMode==='unlock');$('lkTour').hidden=lkMode!=='unlock';$('lkX').textContent=$('lkPX').textContent=lkSkip?'나중에':'취소';$('lkF').hidden=!(lkMode==='unlock'||lkMode==='verify');
   $('lkF').textContent=pat?'패턴을 잊으셨나요?':'비밀번호를 잊으셨나요?';const sw=$('lkSw');sw.hidden=lkMode!=='set1';sw.textContent=pat?'숫자 비밀번호로 정하기':'패턴으로 정하기'}
 function openLock(mode,cb,type,hint,skip){lkHint=hint||'';lkSkip=!!skip;lkMode=mode;lkCb=cb||null;lkBuf='';lkMsg='';pSeq=[];pDraw=false;lkType=type||(lockData()?.type)||'pin';patDraw();$('lkMain').style.display='contents';$('lkForgot').hidden=true;drawLock();$('lock').hidden=false;document.documentElement.classList.add('locked')}
 async function lkDone(){
@@ -914,8 +916,21 @@ $('lockType').addEventListener('change',()=>{const L=lockData(),t=$('lockType').
   openLock('verify',ok=>{if(ok)openLock('set1',ok2=>{syncLockUI();if(ok2)toast(t==='pattern'?'패턴 잠금으로 바꿨어요':'숫자 비밀번호로 바꿨어요')},t);else syncLockUI()},cur,t==='pattern'?'패턴으로 바꾸기 전에 지금 비밀번호를 한 번 확인할게요':'숫자 비밀번호로 바꾸기 전에 지금 패턴을 한 번 확인할게요')});
 $('lockChange').addEventListener('click',()=>openLock('verify',ok=>{if(ok)openLock('set1',ok2=>{syncLockUI();if(ok2)toast('비밀번호를 바꿨어요')})}));
 $('lockAfter').addEventListener('change',()=>{const L=lockData();if(L){L.after=Number($('lockAfter').value);saveLock(L);toast('자동 잠금 시간을 바꿨어요')}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();if(showHid&&lockData()){showHid=false;renderHome()}return}const L=lockData();if(L&&!lkMode&&hiddenAt&&Date.now()-hiddenAt>=(L.after??5)*60000)openLock('unlock')});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();if(showHid&&lockData()){showHid=false;renderHome()}return}const L=lockData();if(L&&!lkMode&&hiddenAt&&Date.now()-hiddenAt>=(L.after??5)*60000){if(TOUR)location.reload();else openLock('unlock')}});
 const start=d=>{const fr=firstRun();const v=d?.S||load();if(v){S=v;S.sel=Math.min(S.sel|0,S.stocks.length-1)}applyOpt(S.opt||{});applyStock(cur().d);drawChips();try{history.replaceState({v:'home'},'',location.pathname+location.search)}catch(e){}showView('home');poll();syncLockUI();if(lockData())openLock('unlock');else if(fr){openLock('set1',ok=>{try{localStorage.setItem(FR,'1')}catch(e){}syncLockUI();toast(ok?(lockData()?.type==='pattern'?'패턴 잠금을 켰어요':'비밀번호 잠금을 켰어요'):'잠금은 설정에서 언제든 켤 수 있어요')},'pin','처음 쓰기 전에 앱 잠금을 정해 주세요',true)}else document.documentElement.classList.remove('locked')};
+// 둘러보기: 진짜 데이터는 그대로 두고, 일부 종목만 가짜 평단·수량으로 보여 줌 (저장 안 함)
+const TK='mulTagi.tour';
+function tourSeed(){try{let v=localStorage.getItem(TK);if(!v){v=[...crypto.getRandomValues(new Uint32Array(1))][0].toString(36);localStorage.setItem(TK,v)}return v}catch(e){return 'x'}}
+function rnd(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+function tourData(real){const seed=tourSeed(),list=real.stocks.filter(x=>!isBlank(x)&&!x.hid);
+  let pick=list.filter(x=>rnd(seed+'p'+x.id)()<0.6);if(pick.length<Math.min(2,list.length))pick=[...list].sort((a,b)=>rnd(seed+'p'+a.id)()-rnd(seed+'p'+b.id)()).slice(0,Math.min(2,list.length));
+  const stocks=pick.map(x=>{const r=rnd(seed+'v'+x.id),f=0.8+r()*0.4,q=num(x.d.qty)||10,d={...x.d,buys:[{p:'',q:''}],tgt:'',tp:''};
+    const av=num(x.d.avg);if(av)d.avg=String(Math.round(av*f*(av>=1000?1:100))/(av>=1000?1:100));if(num(x.d.usdAvg))d.usdAvg=String(Math.round(num(x.d.usdAvg)*f*100)/100);
+    d.qty=String(Math.max(1,Math.round(q*(0.25+r()*1.1))));return{...x,d}});
+  return{...JSON.parse(JSON.stringify(real)),stocks:stocks.length?stocks:[newStock()],sel:0}}
+function enterTour(){TOUR=true;S=tourData(S);closeLock();applyStock(cur().d);drawChips();$('tourTag').hidden=false;showView('home');renderHome()}
+$('lkTour').addEventListener('click',enterTour);
+$('tourTag').addEventListener('click',()=>{if(confirm('둘러보기를 끝낼까요?'))location.reload()});
 const FR='mulTagi.setup';function firstRun(){try{if(localStorage.getItem(FR))return false;if(localStorage.getItem(K1)||localStorage.getItem(K2)){localStorage.setItem(FR,'1');return false}return true}catch(e){return false}}
 window.claude?.hot?.snapshot(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
