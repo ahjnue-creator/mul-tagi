@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="물타기">
 <title>물타기 계산기</title>
-<meta name="claude:search" content="주식 종목 물타기(추가 매수) 평균단가 계산기. 보유 평단과 수량, 메인 화면에서 전체 종목의 평가손익과 수익률을 한눈에 보고, 종목별로 이름을 붙여 저장하고, 손절 매도 후 재매수와 그냥 물타기를 비교하고, 여러 차수의 추가 매수를 넣으면 새 평균단가, 총 매수금액, 현재가 기준 손익과 본전 가격을 보여주고, 목표 평단에 필요한 수량을 역산합니다. 수수료·세금 반영과 소수점 수량 토글, 수익·손실 상태 점, 되돌리기 토스트가 있습니다. 밝은 회색 바탕에 흰 카드와 파란 포인트의 모바일 금융앱 스타일입니다.">
+<meta name="claude:search" content="주식 종목 물타기(추가 매수) 평균단가 계산기. 보유 평단과 수량, 메인 화면에서 전체 종목의 평단과 매수 원가를 한눈에 보고, 종목별로 이름을 붙여 저장하고, 손절 매도 후 재매수와 그냥 물타기를 비교하고, 여러 차수의 추가 매수를 넣으면 새 평균단가, 총 매수금액, 손절 확정 손익을 보여주고, 목표 평단에 필요한 수량을 역산합니다. 수수료·세금 반영과 소수점 수량 토글, 수익·손실 상태 점, 되돌리기 토스트가 있습니다. 밝은 회색 바탕에 흰 카드와 파란 포인트의 모바일 금융앱 스타일입니다.">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#f2f4f6">
@@ -51,7 +51,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 .item+.item{border-top:1px solid var(--line)}
 .item:active{background:var(--fill);transform:none}
 .item b{display:block;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.item small{display:block;font-size:13px;color:var(--mute);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item small{display:block;font-size:13px;color:var(--mute);margin-top:2px;line-height:1.4}
 .item .r{text-align:right}.item .r b{font-size:17px}
 .empty{text-align:center;color:var(--mute);padding:36px 20px;font-size:15px}
 .addbig{width:100%;background:var(--blue);color:#fff;margin-top:12px}
@@ -59,19 +59,19 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 </style>
 <div class="hhead"><h1>내 종목</h1><button class="copy pri" id="homeAdd" type="button">+ 종목</button></div>
 <section class="sum">
-  <small>총 평가손익</small>
+  <small>총 매수 원가</small>
   <div class="big" id="hPL">–</div>
-  <div class="chg" id="hR">현재가를 입력한 종목을 합산해요</div>
+  <div class="chg" id="hR">종목을 추가해 보세요</div>
   <div class="mix" id="hMix" aria-hidden="true"></div>
   <div class="leg" id="hLeg"></div>
   <div class="stats">
-    <div><span>총 매수 금액</span><b id="hCost">–</b></div>
-    <div><span>총 평가 금액</span><b id="hVal">–</b></div>
+    <div><span>평단 낮춘 종목</span><b id="hCost">–</b></div>
+    <div><span>손절 확정 손익</span><b id="hVal">–</b></div>
   </div>
 </section>
-<div class="sorts" id="sorts"><button type="button" data-k="manual" class="on">추가순</button><button type="button" data-k="rate">수익률순</button><button type="button" data-k="cost">매수금액순</button><button type="button" data-k="name">이름순</button></div>
+<div class="sorts" id="sorts"><button type="button" data-k="manual" class="on">추가순</button><button type="button" data-k="rate">평단 변화순</button><button type="button" data-k="cost">매수금액순</button><button type="button" data-k="name">이름순</button></div>
 <section class="list" id="hList"></section>
-<p class="hint" style="padding:0 4px">추가 매수까지 반영한 기준이에요. 종목을 누르면 계산기가 열려요.</p>
+<p class="hint" style="padding:0 4px">추가 매수와 손절까지 반영한 기준이에요. 종목을 누르면 계산기가 열려요.</p>
 </div>
 <div id="vCalc" hidden>
 <style>
@@ -112,8 +112,8 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
   <div class="stats">
     <div><span>총 보유 수량</span><b id="oQty">–</b></div>
     <div><span id="oCostL">총 매수 금액</span><b id="oCost">–</b></div>
-    <div><span>평가손익</span><b id="oPL">–</b></div>
-    <div><span id="oBEl">본전 가격</span><b id="oBE">–</b></div>
+    <div><span>추가 매수 금액</span><b id="oPL">–</b></div>
+    <div><span id="oBEl">손절 매도 금액</span><b id="oBE">–</b></div>
     <div id="oRealW" hidden style="grid-column:1/-1"><span>손절로 확정된 손익</span><b id="oReal">–</b></div>
   </div>
   <div class="cmp" id="oCmp" hidden></div>
@@ -126,7 +126,6 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
     <div><label for="avg">평균단가</label><input id="avg" inputmode="decimal" placeholder="0원"></div>
     <div><label for="qty">보유 수량</label><input id="qty" inputmode="decimal" placeholder="0주"></div>
   </div>
-  <div style="margin-top:12px"><label for="cur">현재가</label><input id="cur" inputmode="decimal" placeholder="0원"></div>
 </section>
 
 <style>
@@ -154,7 +153,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
   <h2>추가 매수 · 손절</h2>
   <div id="buys"></div>
   <div class="adds"><button class="add" id="addBtn" type="button">+ 물타기 매수</button><button class="add s" id="addSell" type="button">+ 손절 매도</button></div>
-  <p class="hint">위에서부터 순서대로 계산해요. 손절하고 다시 사려면 ‘손절’ 줄 다음에 ‘매수’ 줄을 두세요. 가격을 비우면 현재가로 계산하고, 판 주식은 평단을 바꾸지 않고 수량만 줄여요.</p>
+  <p class="hint">위에서부터 순서대로 계산해요. 손절하고 다시 사려면 ‘손절’ 줄 다음에 ‘매수’ 줄을 두세요. 판 주식은 평단을 바꾸지 않고 수량만 줄여요.</p>
 </section>
 
 <style>
@@ -190,7 +189,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
   <h2>목표 평단 역산</h2>
   <div class="g2">
     <div><label for="tgt">목표 평균단가</label><input id="tgt" inputmode="decimal" placeholder="0원"></div>
-    <div><label for="tp">매수 가격</label><input id="tp" inputmode="decimal" placeholder="현재가"></div>
+    <div><label for="tp">매수 가격</label><input id="tp" inputmode="decimal" placeholder="0원"></div>
   </div>
   <div class="res" id="oTgt"></div>
 </section>
@@ -210,11 +209,12 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 {
 const $=id=>document.getElementById(id);
 const K1='mulTagi.v1',K2='mulTagi.v2';
-const PF=['name','avg','qty','cur','tgt','tp'],OF=['fee','tax'],C=['feeOn','fracOn'];
-const M=new Set(['avg','qty','cur','tgt','tp']);
+const PF=['name','avg','qty','tgt','tp'],OF=['fee','tax'],C=['feeOn','fracOn'];
+const M=new Set(['avg','qty','tgt','tp']);
 const num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:0};
 const fmt=(n,d)=>n.toLocaleString('ko-KR',{maximumFractionDigits:d??(Math.abs(n)<100?2:0)});
 const pct=n=>(n>0?'+':'')+n.toFixed(2)+'%';
+const sign=(n,d)=>(n>0?'+':'')+fmt(n,d);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const group=v=>{let s=String(v).replace(/[^\d.]/g,'');const k=s.indexOf('.');if(k>=0)s=s.slice(0,k+1)+s.slice(k+1).replace(/\./g,'');const [a,b]=s.split('.');const i=(a||'').replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,',');return b===undefined?i:(i||'0')+'.'+b};
 function commas(el){const v=el.value,pos=el.selectionStart??v.length,before=v.slice(0,pos).replace(/[^\d.]/g,'').length,out=group(v);if(out===v)return;el.value=out;let n=0,c=0;while(c<out.length&&n<before){if(/[\d.]/.test(out[c]))n++;c++}try{el.setSelectionRange(c,c)}catch(e){}}
@@ -252,21 +252,22 @@ function drawRows(){
     <div class="rh"><span class="dot" id="bd${i}"></span><b>${i+1}차 ${sl?'손절':'매수'}</b>
     <div class="seg" role="group" aria-label="${i+1}차 종류"><button type="button" data-seg="${i}" data-t="b" class="${sl?'':'on'}">매수</button><button type="button" data-seg="${i}" data-t="s" class="${sl?'on':''}">손절</button></div>
     <button type="button" class="del" data-del="${i}" aria-label="${i+1}차 삭제">✕</button></div>
-    <div class="g2"><div><label for="bp${i}">${sl?'매도가':'매수가'}</label><input id="bp${i}" data-i="${i}" data-k="p" inputmode="decimal" placeholder="현재가"></div>
+    <div class="g2"><div><label for="bp${i}">${sl?'매도가':'매수가'}</label><input id="bp${i}" data-i="${i}" data-k="p" inputmode="decimal" placeholder="0원"></div>
     <div><label for="bq${i}">${sl?'매도 수량':'수량'}</label><input id="bq${i}" data-i="${i}" data-k="q" inputmode="decimal" placeholder="0주"></div></div>
     <small class="rinfo" id="ri${i}"></small></div>`}).join('');
   buys.forEach((b,i)=>{b.p=group(b.p);b.q=group(b.q);$('bp'+i).value=b.p;$('bq'+i).value=b.q});
 }
 
 function calc(){
-  const avg=num($('avg').value),qty=num($('qty').value),cp=num($('cur').value),nm=$('name').value.trim();
+  const avg=num($('avg').value),qty=num($('qty').value),nm=$('name').value.trim();
   const on=$('feeOn').checked,f=on?num($('fee').value||'0.015')/100:0,tx=on?num($('tax').value||'0.20')/100:0;
   $('fees').classList.toggle('open',on);
-  let cost=avg*qty,tq=qty,bought=0,sold=0,real=0,altC=cost,altQ=qty;
+  let cost=avg*qty,tq=qty,bought=0,sold=0,real=0,altC=cost,altQ=qty,spent=0,proc=0;
   buys.forEach((b,i)=>{
-    const q0=num(b.q),p=b.p===''?cp:num(b.p),sl=b.t==='s',ri=$('ri'+i);let ok=q0>0&&p>0,msg='',cls='rinfo';
-    if(ok&&sl){const q=Math.min(q0,tq);if(q<=0){ok=false;msg='팔 수 있는 수량이 없어요';cls+=' up'}else{const a=cost/tq,rl=p*q*(1-f-tx)-a*q;real+=rl;cost-=a*q;tq-=q;sold+=q;msg=`${rl<0?'손절 금액':'실현 수익'} ${sign(rl,0)}원 · 남은 ${fmt(tq,4)}주`+(q0>q?` · 최대 ${fmt(q,4)}주까지만 반영`:'');cls+=rl<0?' dn':' up'}}
-    else if(ok){cost+=p*q0*(1+f);tq+=q0;bought+=q0;altC+=p*q0*(1+f);altQ+=q0;msg=`→ 평단 ${fmt(cost/tq)}원 · ${fmt(tq,4)}주`}
+    const q0=num(b.q),p=num(b.p),sl=b.t==='s',ri=$('ri'+i);let ok=q0>0&&p>0,msg='',cls='rinfo';
+    if(!ok&&(b.p||b.q))msg=!p?'가격을 입력해 주세요':'수량을 입력해 주세요';
+    if(ok&&sl){const q=Math.min(q0,tq);if(q<=0){ok=false;msg='팔 수 있는 수량이 없어요';cls+=' up'}else{const a=cost/tq,pr=p*q*(1-f-tx),rl=pr-a*q;real+=rl;proc+=pr;cost-=a*q;tq-=q;sold+=q;msg=`${rl<0?'손절 금액':'실현 수익'} ${sign(rl,0)}원 · 남은 ${fmt(tq,4)}주`+(q0>q?` · 최대 ${fmt(q,4)}주까지만 반영`:'');cls+=rl<0?' dn':' up'}}
+    else if(ok){const c=p*q0*(1+f);cost+=c;spent+=c;tq+=q0;bought+=q0;altC+=c;altQ+=q0;msg=`→ 평단 ${fmt(cost/tq)}원 · ${fmt(tq,4)}주`}
     $('bd'+i).className='dot'+(ok?(sl?' sell':' on'):'');ri.textContent=msg;ri.className=cls;
   });
   $('oRealW').hidden=!sold;$('oReal').textContent=sold?sign(real,0)+'원':'–';$('oReal').className=real<0?'dn':real>0?'up':'';
@@ -278,24 +279,20 @@ function calc(){
   $('oNew').textContent=na?fmt(na)+'원':'–';
   $('oQty').textContent=tq?fmt(tq,4)+'주':'–';
   $('oCost').textContent=cost?fmt(cost,0)+'원':'–';
+  $('oPL').textContent=spent?fmt(spent,0)+'원':'–';
+  $('oBE').textContent=proc?fmt(proc,0)+'원':'–';
   const ch=$('oChg');ch.className='chg';
-  if(na&&avg&&bought){const d=na-avg;ch.textContent=`기존보다 ${fmt(Math.abs(d))}원 ${d<0?'낮아졌어요':'높아졌어요'} (${pct(d/avg*100)})`;ch.classList.add(d<0?'dn':'up')}
-  else ch.textContent=na?'추가 매수를 입력하면 평단 변화를 보여드려요':'현재 보유 정보를 입력해 주세요';
   const dot=$('sDot'),st=$('sTxt');dot.className='dot';dot.style.background='';
-  const pl=$('oPL');pl.className='';
+  let k='';
+  if(na&&avg&&(bought||sold)){const d=na-avg;k=Math.abs(d)<1e-9?'eq':d<0?'dn':'up';
+    ch.textContent=k==='eq'?'평단은 그대로예요':`기존보다 ${fmt(Math.abs(d))}원 ${d<0?'낮아졌어요':'높아졌어요'} (${pct(d/avg*100)})`;if(k!=='eq')ch.classList.add(k);
+    st.textContent={eq:'평단 그대로',dn:'평단 낮아짐',up:'평단 높아짐'}[k];dot.style.background=stCol[k];dot.classList.add('live')}
+  else{ch.textContent=na?'추가 매수나 손절을 입력하면 평단 변화를 보여드려요':'현재 보유 정보를 입력해 주세요';st.textContent=na?'보유 중':'입력 대기 중'}
+  cur().st=k;
   const head=`[${nm||'물타기 결과'}]`;
-  cur().st='';
-  if(na&&cp){
-    const net=cp*tq*(1-f-tx),p=net-cost,r=p/cost*100,be=cost/(tq*(1-f-tx));
-    pl.textContent=`${p>=0?'+':''}${fmt(p,0)}원 (${pct(r)})`;pl.classList.add(p>0?'up':p<0?'dn':'x');
-    $('oBEl').textContent=cp>=be?'본전 가격':`본전 가격 (+${((be/cp-1)*100).toFixed(2)}%)`;
-    $('oBE').textContent=fmt(be)+'원';
-    const k=Math.abs(r)<0.05?'eq':r>0?'up':'dn';cur().st=k;
-    st.textContent={eq:'본전 근처',up:'수익 구간',dn:'손실 구간'}[k];dot.style.background=stCol[k];dot.classList.add('live');
-    summary=`${head}\n새 평단 ${fmt(na)}원 · ${fmt(tq,4)}주\n${sold?'남은 원가':'총 매수'} ${fmt(cost,0)}원\n평가손익 ${pl.textContent}`+(sold?`\n손절 확정 ${sign(real,0)}원`:'')+`\n본전 가격 ${fmt(be)}원`;
-  }else{pl.textContent='–';$('oBE').textContent='–';$('oBEl').textContent='본전 가격';st.textContent=na?'현재가를 입력해 주세요':'입력 대기 중';summary=na?`${head}\n새 평단 ${fmt(na)}원 · ${fmt(tq,4)}주\n총 매수 ${fmt(cost,0)}원`:''}
-  drawScale(avg,na,cp);
-  const t=num($('tgt').value),tp=$('tp').value===''?cp:num($('tp').value),eff=tp*(1+f);
+  summary=na?`${head}\n평단 ${avg?fmt(avg)+'원 → ':''}${fmt(na)}원 · ${fmt(tq,4)}주\n${sold?'남은 원가':'총 매수'} ${fmt(cost,0)}원`+(spent?`\n추가 매수 ${fmt(spent,0)}원`:'')+(sold?`\n손절 확정 ${sign(real,0)}원`:''):'';
+  drawScale(avg,na,0);
+  const t=num($('tgt').value),tp=num($('tp').value),eff=tp*(1+f);
   let m='<span class="st"><span class="dot"></span>대기</span><br>목표 평단과 매수 가격을 넣으면 필요한 수량을 알려드려요.';
   if(t>0&&tp>0&&tq>0){
     if(na<=t)m='<span class="st"><span class="dot" style="background:var(--blue)"></span>달성</span><br>이미 목표 평단 이하예요.';
@@ -335,33 +332,33 @@ $('copyBtn').addEventListener('click',async()=>{if(!summary){toast('먼저 값�
 
 function metrics(d,o){
   const f=o.feeOn?num(o.fee||'0.015')/100:0,tx=o.feeOn?num(o.tax||'0.20')/100:0;
-  const avg=num(d.avg),qty=num(d.qty),cp=num(d.cur);let cost=avg*qty,tq=qty,hb=false,real=0;
-  (d.buys||[]).forEach(b=>{const q0=num(b.q),p=b.p===''||b.p==null?cp:num(b.p);if(!(q0>0&&p>0))return;
+  const avg=num(d.avg),qty=num(d.qty);let cost=avg*qty,tq=qty,hb=false,real=0;
+  (d.buys||[]).forEach(b=>{const q0=num(b.q),p=num(b.p);if(!(q0>0&&p>0))return;
     if(b.t==='s'){const q=Math.min(q0,tq);if(q>0){const a=cost/tq;real+=p*q*(1-f-tx)-a*q;cost-=a*q;tq-=q;hb=true}}else{cost+=p*q0*(1+f);tq+=q0;hb=true}});
-  const na=tq>0?cost/tq:0,m={avg,na,tq,cost,cp,hb,real,st:''};
-  if(na&&cp){m.val=cp*tq*(1-f-tx);m.pl=m.val-cost;m.r=m.pl/cost*100;m.st=Math.abs(m.r)<0.05?'eq':m.r>0?'up':'dn'}
+  const na=tq>0?cost/tq:0,m={avg,na,tq,cost,hb,real,st:''};
+  if(na&&avg&&hb){m.chg=(na/avg-1)*100;m.st=Math.abs(m.chg)<1e-9?'eq':m.chg<0?'dn':'up'}
   return m;
 }
-const sign=(n,d)=>(n>0?'+':'')+fmt(n,d);
 function renderHome(){
   const o=optNow(),ms=S.stocks.map((s,i)=>({i,s,m:metrics(s.d,o)}));
-  let C0=0,Cp=0,V=0;ms.forEach(({m})=>{C0+=m.cost;if(m.val!=null){Cp+=m.cost;V+=m.val}});
-  const P=V-Cp,hp=$('hPL');hp.className='big';
-  if(Cp){hp.textContent=sign(P,0)+'원';hp.classList.add(P>0?'up':P<0?'dn':'x');const RL=ms.reduce((t,x)=>t+(x.m.real||0),0);const nx=ms.filter(x=>x.m.na&&x.m.val==null).length;$('hR').textContent=`수익률 ${pct(P/Cp*100)}`+(nx?` · 현재가 없는 ${nx}개 제외`:'')+(RL?` · 손절 확정 ${sign(RL,0)}원 별도`:'');$('hR').className='chg '+(P>0?'up':P<0?'dn':'')}
-  else{hp.textContent='–';$('hR').textContent='현재가를 입력한 종목을 합산해요';$('hR').className='chg'}
-  $('hCost').textContent=(Cp||C0)?fmt(Cp||C0,0)+'원':'–';$('hVal').textContent=V?fmt(V,0)+'원':'–';
-  $('hMix').innerHTML=C0?ms.filter(x=>x.m.cost>0).map(({m})=>`<i style="flex:${m.cost};background:${stCol[m.st]||'var(--line)'}"></i>`).join(''):'';
-  const cnt=k=>ms.filter(x=>x.m.st===k).length,none=ms.filter(x=>!x.m.st).length;
-  $('hLeg').innerHTML=[['up','수익'],['dn','손실'],['eq','본전']].filter(([k])=>cnt(k)).map(([k,l])=>`<span><span class="dot" style="background:${stCol[k]}"></span>${l} ${cnt(k)}</span>`).join('')+(none?`<span><span class="dot" style="background:var(--line)"></span>계산 전 ${none}</span>`:'');
+  const C0=ms.reduce((t,x)=>t+x.m.cost,0),RL=ms.reduce((t,x)=>t+(x.m.real||0),0),n=ms.filter(x=>x.m.na).length;
+  $('hPL').textContent=C0?fmt(C0,0)+'원':'–';
+  $('hR').textContent=n?`보유 종목 ${n}개`:'종목을 추가해 보세요';
+  $('hCost').textContent=n?ms.filter(x=>x.m.st==='dn').length+'개':'–';
+  $('hVal').textContent=RL?sign(RL,0)+'원':'–';$('hVal').className=RL<0?'dn':RL>0?'up':'';
+  const pal=['#3182f6','#64a8ff','#1b64da','#90c2ff','#0c4bb3','#c9e2ff'];
+  const live=ms.filter(x=>x.m.cost>0).sort((a,b)=>b.m.cost-a.m.cost);
+  $('hMix').innerHTML=live.map((x,j)=>`<i style="flex:${x.m.cost};background:${pal[j%pal.length]}"></i>`).join('');
+  $('hLeg').innerHTML=live.slice(0,6).map((x,j)=>`<span><span class="dot" style="background:${pal[j%pal.length]}"></span>${esc(nameOf(x.s))} ${(x.m.cost/C0*100).toFixed(0)}%</span>`).join('');
   const k=S.sort||'manual';document.querySelectorAll('#sorts button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   const ord=[...ms];
-  if(k==='rate')ord.sort((a,b)=>(b.m.r??-1e9)-(a.m.r??-1e9));
+  if(k==='rate')ord.sort((a,b)=>(a.m.chg??1e9)-(b.m.chg??1e9));
   if(k==='cost')ord.sort((a,b)=>b.m.cost-a.m.cost);
   if(k==='name')ord.sort((a,b)=>nameOf(a.s).localeCompare(nameOf(b.s),'ko'));
   const empty=ms.every(x=>!x.m.na&&!x.s.d.name);
   $('hList').innerHTML=empty?'<div class="empty">아직 등록한 종목이 없어요<br><button type="button" class="addbig" data-add="1">첫 종목 추가하기</button></div>':ord.map(({i,s,m})=>{
     const sub=!m.na?'아직 입력 전이에요':(m.hb&&m.avg?`평단 ${fmt(m.avg)} → ${fmt(m.na)}원`:`평단 ${fmt(m.na)}원`)+` · ${fmt(m.tq,4)}주`+(m.real?` · 손절 ${sign(m.real,0)}원`:'');
-    const right=m.r!=null?`<b class="${m.st==='up'?'up':m.st==='dn'?'dn':''}">${pct(m.r)}</b><small>${sign(m.pl,0)}원</small>`:`<b style="color:var(--mute)">–</b><small>${m.na?'현재가 없음':''}</small>`;
+    const right=m.cost?`<b>${fmt(m.cost,0)}원</b><small class="${m.st==='dn'?'dn':m.st==='up'?'up':''}">${m.chg!=null?'평단 '+pct(m.chg):'매수 원가'}</small>`:`<b style="color:var(--mute)">–</b><small></small>`;
     return `<button type="button" class="item" data-open="${i}"><span class="dot" style="background:${stCol[m.st]||'var(--line)'}"></span><span><b>${esc(nameOf(s))}</b><small>${sub}</small></span><span class="r">${right}</span></button>`}).join('');
 }
 function show(v){$('vHome').hidden=v!=='home';$('vCalc').hidden=v!=='calc';if(v==='home')renderHome();window.scrollTo(0,0)}
