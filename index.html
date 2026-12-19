@@ -440,7 +440,7 @@ function resolveCode(c){c=(c||'').trim().toUpperCase();if(!c)return null;if(/^(N
   if(/^[A-Z0-9.\-]{1,12}$/.test(c)&&master){const r=master.find(x=>x[0].includes(':')&&x[0].split(':')[1]===c);if(r)return r[0]}
   return /^[0-9A-Z]{6}$/.test(c)?c:null}
 const qFor=c=>{const k=resolveCode(c);return k?quotes[k]:null};
-const qv=(s,m)=>{const q=qFor(s.d.code);if(!liveCfg().on||!q||q.error)return'';const cc=v=>v>0?'up':v<0?'dn':'',c=cc(q.diff),pl=m&&m.na&&m.tq?(q.price-m.na)*m.tq:null;return `<span class="r"><b class="qp">${fmt(q.price,0)}<em class="${c}">${q.rate>0?'+':''}${q.rate.toFixed(2)}%</em></b>${pl!=null?`<small class="pl ${cc(pl)}">${sign(pl,0)}원</small>`:''}</span>`};
+const qv=(s,m)=>{const q=qFor(s.d.code);if(!liveCfg().on||!q||q.error)return'';const cc=v=>v>0?'up':v<0?'dn':'',c=cc(q.diff),pl=m&&m.na&&m.tq?(q.price-m.na)*m.tq:null;return `<span class="r"><b class="qp">${fmt(q.price,0)}<em class="${c}">(${q.rate>0?'+':''}${q.rate.toFixed(2)}%)</em></b>${pl!=null?`<small class="pl ${cc(pl)}">${sign(pl,0)}원</small>`:''}</span>`};
 const tv=s=>{const q=liveCfg().on?qFor(s.d.code):null,ok=q&&!q.error,c=ok?(q.diff>0?'up':q.diff<0?'dn':''):'',ar=ok?(q.diff>0?'▲':q.diff<0?'▼':''):'';
   return `<span class="tcol c"><b>${ok?fmt(q.price,0):'–'}</b></span><span class="tcol c ${c}">${ok?ar+fmt(Math.abs(q.diff),0):'–'}</span><span class="tcol c ${c}">${ok?(q.rate>0?'+':'')+q.rate.toFixed(2)+'%':'–'}</span>`};
 const avLine=m=>m.na?`평단 ${fmt(m.na)}원`:'';
