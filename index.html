@@ -608,7 +608,7 @@ function deleteStock(i){save();const prev=clone(S),nm=nameOf(S.stocks[i]);S.stoc
 try{if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 let touchN=0,touchT=0;addEventListener('touchstart',()=>{touchN++;touchT=Date.now()},{passive:true,capture:true});addEventListener('touchend',()=>{touchN=0;touchT=Date.now()},{passive:true,capture:true});addEventListener('touchcancel',()=>{touchN=0},{passive:true,capture:true});addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'){touchN++;touchT=Date.now()}},true);addEventListener('pointerup',e=>{if(e.pointerType!=='touch'){touchN=0;touchT=Date.now()}},true);
 const touchBusy=()=>touchN>0||Date.now()-touchT<400||!!document.querySelector('#hList .srow.reveal,#hList .srow.lift');
-let quotes=(()=>{try{const v=JSON.parse(localStorage.getItem('mulTagi.q')||'{}');return v&&typeof v==='object'?v:{}}catch(e){return{}}})(),qSaved=0,qErr='',qT=0,qTimer=null,lastCalc={na:0,tq:0,cost:0};
+let quotes=(()=>{try{const v=JSON.parse(localStorage.getItem('mulTagi.q')||'{}');return v&&typeof v==='object'?v:{}}catch(e){return{}}})(),qSaved=0,qErr='',qT=0,qTimer=null,qPage=-1,lastCalc={na:0,tq:0,cost:0};
 const kstNow=()=>new Date(Date.now()+9*3600e3);
 function usOpen(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date()),g=t=>p.find(x=>x.type===t)?.value,m=+g('hour')*60+ +g('minute');return !/Sat|Sun/.test(g('weekday'))&&m>=570&&m<960}
 function marketOpen(){const d=kstNow(),w=d.getUTCDay(),m=d.getUTCHours()*60+d.getUTCMinutes();return w>0&&w<6&&m>=540&&m<=930}
@@ -618,8 +618,10 @@ async function poll(){
   clearTimeout(qTimer);const c=liveCfg();
   if(!c.on){renderLive();return}
   const codes=[...new Set(S.stocks.map(s=>resolveCode(s.d.code)).filter(Boolean))];
+  // 서버는 한 번에 20개까지만 조회하므로, 20개가 넘으면 나눠서 차례로 요청 (지금 보는 종목은 매번 포함)
+  let ask=codes;if(codes.length>20){const now=resolveCode($('code').value),rest=codes.filter(x=>x!==now),n=now&&codes.includes(now)?19:20,k=Math.ceil(rest.length/n);qPage=(qPage+1)%k;ask=rest.slice(qPage*n,qPage*n+n);if(n===19)ask.unshift(now)}
   if(c.url&&c.key&&codes.length&&!document.hidden){
-    try{const r=await fetch(`${c.url}/price?codes=${codes.join(',')}`,{headers:{'X-Access-Code':c.key}});const b=await r.json();
+    try{const r=await fetch(`${c.url}/price?codes=${ask.join(',')}`,{headers:{'X-Access-Code':c.key}});const b=await r.json();
       if(b.ok){for(const [k,v] of Object.entries(b.items||{})){if(v&&!v.error)quotes[k]={...v,at:b.t};else if(!quotes[k]||quotes[k].error)quotes[k]=v}qT=b.t;qErr='';if(Date.now()-qSaved>5000){qSaved=Date.now();try{const g={};for(const [k,v] of Object.entries(quotes))if(v&&!v.error)g[k]=v;localStorage.setItem('mulTagi.q',JSON.stringify(g))}catch(e){}}}else qErr=b.error||'시세를 받지 못했어요'}
     catch(e){qErr='중계 서버에 연결하지 못했어요'}
   }else if(!c.url||!c.key)qErr='서버 주소와 접속 코드를 넣어 주세요';else if(!codes.length)qErr='종목코드를 넣은 종목이 없어요';
