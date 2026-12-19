@@ -276,12 +276,7 @@ select{width:100%;font:600 16px Pretendard,-apple-system,sans-serif;padding:13px
 .tcol{display:none!important}.tci{display:none}.nm small.avl{display:block;font-size:12px;color:var(--mute);font-weight:500;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nm small.avl:empty{display:none}.nm small{display:block;font-size:12px;color:var(--mute);font-weight:500}
 @media (min-width:720px){
   #vHome{max-width:1000px;margin:0 auto}
-  #vHome .tcol{display:block!important}#vHome .tci{display:inline}#vHome .item .r{display:none}
-  #vHome .item,#vHome .lhead{grid-template-columns:minmax(0,1.8fr) repeat(3,minmax(0,1fr)) 16px!important}
-  #vHome .lhead{display:grid!important;gap:12px;padding:12px 20px;font-size:13px;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line)}
-  #vHome .lhead span:not(:first-child),#vHome .item .c{text-align:right}
-  #vHome .item .c{font-size:16px;font-weight:600}#vHome .item .c b{font-size:17px}
-  #vHome .item{min-height:68px}
+  #hList.two{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;align-items:start}
 }
 @media (min-width:720px){
   main{max-width:1240px;padding:16px 24px 80px}
@@ -459,7 +454,7 @@ function renderHome(){
   const kind=s=>{const c=resolveCode(s.d.code);return !c?'etc':c.includes(':')?'us':'kr'};
   const G=[['kr','국내'],['us','미국'],['etc','종목코드 없음']].map(([k,l])=>[l,ord.filter(x=>kind(x.s)===k)]).filter(g=>g[1].length);
   const LH='<div class="lhead tcol"><span>종목</span><span>현재가</span><span>전일 대비</span><span>등락률</span><span></span></div>';
-  $('hList').innerHTML=empty?'<div class="empty">아직 등록한 종목이 없어요<br><button type="button" class="addbig" data-add="1">첫 종목 추가하기</button></div>':G.map(([l,rows])=>(G.length>1?`<div class="ghead"><span>${l}</span><small>${rows.length}개</small></div>`:'')+`<div class="gcard">${LH}${rows.map(rowH).join('')}</div>`).join('');window.closeSwipe?.();
+  $('hList').innerHTML=empty?'<div class="empty">아직 등록한 종목이 없어요<br><button type="button" class="addbig" data-add="1">첫 종목 추가하기</button></div>':G.map(([l,rows])=>'<div class="grp">'+(G.length>1?`<div class="ghead"><span>${l}</span><small>${rows.length}개</small></div>`:'')+`<div class="gcard">${LH}${rows.map(rowH).join('')}</div>`+'</div>').join('');$('hList').classList.toggle('two',G.length>1);window.closeSwipe?.();
 }
 function showView(v){view=v;const w=mqW.matches;$('vHome').hidden=!w&&v!=='home';$('vCalc').hidden=!w&&v!=='calc';$('vSet').hidden=v!=='set';if(v==='home'||w)renderHome();if(!w)window.scrollTo(0,0)}
 function show(v,fromPop){
