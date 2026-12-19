@@ -505,7 +505,8 @@ $('liveTest').addEventListener('click',async()=>{const c=liveCfg();if(!c.url||!c
   try{const r=await fetch(`${c.url}/ping`,{headers:{'X-Access-Code':c.key}});const b=await r.json();toast(b.ok?'중계 서버에 연결됐어요':b.error||'연결하지 못했어요');if(b.ok)poll()}catch(e){toast('중계 서버에 연결하지 못했어요')}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 let qDeb;['liveOn','liveUrl','liveKey','code'].forEach(i=>$(i).addEventListener(i==='liveOn'?'change':'input',()=>{clearTimeout(qDeb);qDeb=setTimeout(poll,600)}));
-let master=null,mLoading=null,mErr='';const MK='mulTagi.master2';
+let master=null,mLoading=null,mErr='',usErr='',usTry=0;
+const hasUs=l=>!!l?.some(x=>x[0].includes(':'));const MK='mulTagi.master2';
 async function unzipFirst(buf){const v=new DataView(buf);let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
   const cd=v.getUint32(e+16,true),method=v.getUint16(cd+10,true),csize=v.getUint32(cd+20,true),loff=v.getUint32(cd+42,true),n=v.getUint16(loff+26,true),x=v.getUint16(loff+28,true);
   const data=new Uint8Array(buf,loff+30+n+x,csize);if(method===0)return data;
@@ -519,11 +520,11 @@ function parseMst(bytes,tail,mk){const t=new TextDecoder('euc-kr').decode(bytes)
 function loadMaster(force){
   if(master&&!force)return Promise.resolve(master);if(mLoading)return mLoading;
   let old=null;try{old=JSON.parse(localStorage.getItem(MK)||'null')}catch(e){}
-  if(old?.l?.length){master=old.l;if(!force&&Date.now()-old.t<86400e3)return Promise.resolve(master)}
+  if(old?.l?.length){master=old.l;if(!force&&hasUs(old.l)&&Date.now()-old.t<86400e3)return Promise.resolve(master)}
   const c=liveCfg();if(!c.url||!c.key)return Promise.resolve(master);
   const get=async(m,tail,mk)=>{const r=await fetch(`${c.url}/master?m=${m}`,{headers:{'X-Access-Code':c.key}});if(!r.ok){let t='';try{t=(await r.json()).error||''}catch(_){}throw new Error(`${m} ${r.status} ${t}`)}return parseMst(await unzipFirst(await r.arrayBuffer()),tail,mk)};
-  const getUs=async(m,ex)=>{try{const r=await fetch(`${c.url}/master?m=${m}`,{headers:{'X-Access-Code':c.key}});if(!r.ok)return[];return parseCod(await unzipFirst(await r.arrayBuffer()),ex)}catch(e){return[]}};
-  mLoading=Promise.all([get('kospi',228,'코스피'),get('kosdaq',222,'코스닥'),getUs('nas','NAS'),getUs('nys','NYS'),getUs('ams','AMS')]).then(([a,b,x,y,z])=>{master=[...a,...b,...x,...y,...z];try{localStorage.setItem(MK,JSON.stringify({t:Date.now(),l:master}))}catch(e){}return master}).then(v=>{mErr='';return v}).catch(e=>{mErr=String(e.message||e);return master}).finally(()=>{mLoading=null});
+  const getUs=async(m,ex)=>{try{const r=await fetch(`${c.url}/master?m=${m}`,{headers:{'X-Access-Code':c.key}});if(!r.ok){let t='';try{t=(await r.json()).error||''}catch(_){}usErr=`${m} ${r.status} ${t}`;return[]}const l=parseCod(await unzipFirst(await r.arrayBuffer()),ex);if(!l.length)usErr=`${m} 목록이 비어 있어요`;return l}catch(e){usErr=`${m} ${e.message||e}`;return[]}};
+  usErr='';mLoading=Promise.all([get('kospi',228,'코스피'),get('kosdaq',222,'코스닥'),getUs('nas','NAS'),getUs('nys','NYS'),getUs('ams','AMS')]).then(([a,b,x,y,z])=>{master=[...a,...b,...x,...y,...z];try{localStorage.setItem(MK,JSON.stringify({t:hasUs(master)?Date.now():Date.now()-86400e3+600e3,l:master}))}catch(e){}return master}).then(v=>{mErr='';return v}).catch(e=>{mErr=String(e.message||e);return master}).finally(()=>{mLoading=null});
   return mLoading;
 }
 function suggest(){clearTimeout(sugT);
@@ -537,7 +538,7 @@ function suggest(){clearTimeout(sugT);
     return}
   const Q=q.toUpperCase(),hits=[];for(const r of master){const n=r[1].toLowerCase(),i=n.indexOf(q),sym=r[0].includes(':')?r[0].split(':')[1]:r[0],e=(r[3]||'').toLowerCase().indexOf(q);let sc=i>=0?i:e>=0?20+e:sym.startsWith(Q)?(sym===Q?-1:10):-9;if(sc!==-9)hits.push([sc,r[1].length,r]);}
   hits.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const top=hits.slice(0,8).map(h=>h[2]);
-  if(!top.length){info(`'${esc($('name').value.trim())}'에 맞는 종목이 없어요`);return}
+  if(!top.length){info(`'${esc($('name').value.trim())}'에 맞는 종목이 없어요`+(hasUs(master)?'':`<br>미국 종목 목록은 아직 받지 못했어요${usErr?` (${esc(usErr)})`:''}`));if(!hasUs(master)&&!mLoading&&Date.now()-usTry>15000){usTry=Date.now();loadMaster(true).then(()=>{if(document.activeElement===$('name'))suggest()})}return}
   if((top.length===1&&top[0][1]===$('name').value.trim()&&top[0][0]===$('code').value)){box.hidden=true;return}
   box.innerHTML=top.map(r=>`<button type="button" data-c="${esc(r[0])}" data-n="${esc(r[1])}"><span>${esc(r[1])}</span><small>${esc(r[0].includes(':')?r[0].split(':')[1]:r[0])} · ${r[2]}</small></button>`).join('');box.hidden=false;
 }
