@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers Builds가 GitHub에 올라온 코드를 자동 배포할 때 쓰는 설정입니다.
+  // name은 Cloudflare에 만든 Worker 이름과 같아야 합니다.
+  "name": "mul-quote",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  // 대시보드에서 넣은 변수를 배포할 때 지우지 않도록 합니다. (Secret은 원래 유지됩니다)
+  "keep_vars": true
+}
