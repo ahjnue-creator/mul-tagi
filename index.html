@@ -195,7 +195,8 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 
 
 <style>
-.sug{position:absolute;left:0;right:-60%;top:calc(100% + 6px);z-index:5;background:var(--card);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:6px;max-height:340px;overflow:auto}
+.sug{position:absolute;left:0;right:-60%;top:calc(100% + 6px);z-index:5;background:var(--card);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:6px;max-height:340px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sug .scount{padding:6px 12px 4px;font-size:12px;color:var(--mute)}
 .sug .sinfo{padding:12px;font-size:14px;color:var(--sub);line-height:1.5}
 .sug button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:0 12px;background:transparent;border-radius:10px;font-weight:600;font-size:15px;color:var(--ink);text-align:left}.sug button small{color:var(--mute);font-weight:500;font-size:13px;white-space:nowrap}.sug button:hover{background:var(--fill)}
 .live{margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--fill)}.live .lp{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.live .lp b{font-size:24px;font-weight:700;letter-spacing:-.4px}.live .lp span{font-size:15px;font-weight:600}.live .lm{font-size:14px;color:var(--sub);font-weight:600;margin-top:4px}.live .lt{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute);margin-top:8px}
@@ -539,11 +540,14 @@ function suggest(){clearTimeout(sugT);
     else if(mLoading)info('종목 목록을 받는 중이에요…');
     else info('종목 목록을 받지 못했어요'+(mErr?` (${esc(mErr)})`:'')+'<br>잠시 뒤 다시 입력해 보세요');
     return}
-  const Q=q.toUpperCase(),hits=[];for(const r of master){const n=r[1].toLowerCase(),i=n.indexOf(q),sym=r[0].includes(':')?r[0].split(':')[1]:r[0],e=(r[3]||'').toLowerCase().indexOf(q);let sc=i>=0?i:e>=0?20+e:sym.startsWith(Q)?(sym===Q?-1:10):-9;if(sc!==-9)hits.push([sc,r[1].length,r]);}
-  hits.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const top=hits.slice(0,8).map(h=>h[2]);
+  const Q=q.toUpperCase(),tk=q.split(/\s+/).filter(Boolean),hits=[];for(const r of master){const n=r[1].toLowerCase().replace(/\s+/g,''),e=(r[3]||'').toLowerCase(),sym=r[0].includes(':')?r[0].split(':')[1]:r[0];
+    if(sym===Q){hits.push([-1,0,r]);continue}
+    if(!tk.every(t=>n.includes(t.replace(/\s+/g,''))||e.includes(t)||sym.startsWith(t.toUpperCase())))continue;
+    const i=n.indexOf(tk[0]);hits.push([i>=0?i:sym.startsWith(Q)?5:30,r[1].length,r])}
+  hits.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const top=hits.slice(0,60).map(h=>h[2]);
   if(!top.length){info(`'${esc($('name').value.trim())}'에 맞는 종목이 없어요`+(hasUs(master)?'':`<br>미국 종목 목록은 아직 받지 못했어요${usErr?` (${esc(usErr)})`:''}`));if(!hasUs(master)&&!mLoading&&Date.now()-usTry>15000){usTry=Date.now();loadMaster(true).then(()=>{if(document.activeElement===$('name'))suggest()})}return}
   if((top.length===1&&top[0][1]===$('name').value.trim()&&top[0][0]===$('code').value)){box.hidden=true;return}
-  box.innerHTML=top.map(r=>`<button type="button" data-c="${esc(r[0])}" data-n="${esc(r[1])}"><span>${esc(r[1])}</span><small>${esc(r[0].includes(':')?r[0].split(':')[1]:r[0])} · ${r[2]}</small></button>`).join('');box.hidden=false;
+  box.innerHTML=`<div class="scount">${hits.length>60?`${hits.length}개 중 60개를 보여드려요. 더 자세히 입력하거나 띄어쓰기로 단어를 더해 보세요`:`검색 결과 ${hits.length}개`}</div>`+top.map(r=>`<button type="button" data-c="${esc(r[0])}" data-n="${esc(r[1])}"><span>${esc(r[1])}</span><small>${esc(r[0].includes(':')?r[0].split(':')[1]:r[0])} · ${r[2]}</small></button>`).join('');box.hidden=false;
 }
 $('name').addEventListener('input',()=>{if(!master){suggest();loadMaster().then(suggest)}else suggest()});
 $('name').addEventListener('focus',()=>{loadMaster().then(()=>{if(document.activeElement===$('name'))suggest()})});
