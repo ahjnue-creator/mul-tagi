@@ -87,6 +87,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
     <div><label for="liveKey">접속 코드</label><input id="liveKey" type="password" autocomplete="off" style="text-align:left"></div>
   </div><div style="display:flex;align-items:center;gap:10px;padding:0 0 12px"><button type="button" class="reset" id="liveTest" style="margin:0;width:auto;padding:0 16px">연결 확인</button><small class="hint" id="liveState" style="margin:0"></small></div></div></div>
   <div class="opt"><div><b>비밀번호 잠금</b><small>앱을 열 때 숫자 비밀번호나 패턴 확인</small></div><label class="sw"><input type="checkbox" id="lockOn" aria-label="비밀번호 잠금"><span></span></label></div>
+  <div class="opt"><div><b>잠금 방식</b><small>숫자 6자리 또는 패턴</small></div><select id="lockType" style="width:auto;min-width:120px"><option value="pin">숫자 6자리</option><option value="pattern">패턴</option></select></div>
   <div class="fees" id="lockSet"><div><div class="g2" style="padding:4px 0 12px;align-items:end">
     <div><label for="lockAfter">자동 잠금</label><select id="lockAfter"><option value="0">앱을 떠나면 바로</option><option value="1">1분 뒤</option><option value="5">5분 뒤</option><option value="15">15분 뒤</option></select></div>
     <button type="button" class="reset" id="lockChange" style="margin:0">비밀번호·패턴 변경</button>
@@ -556,7 +557,7 @@ async function hashPin(pin,salt){const t=salt+':'+pin;
   let h1=0x811c9dc5,h2=7;for(const ch of t){h1=Math.imul(h1^ch.charCodeAt(0),16777619);h2=Math.imul(h2,31)+ch.charCodeAt(0)|0}return 'f'+(h1>>>0).toString(16)+(h2>>>0).toString(16)}
 let lkMode=null,lkBuf='',lkFirst='',lkCb=null,fails=0,lkUntil=0,hiddenAt=0,lkMsg='',lkBusy=false;
 function closeLock(){$('lock').hidden=true;document.documentElement.classList.remove('locked');lkMode=null}
-function syncLockUI(){const L=lockData();$('lockOn').checked=!!L;$('lockSet').classList.toggle('open',!!L);$('lockAfter').value=String(L?.after??5)}
+function syncLockUI(){const L=lockData();$('lockOn').checked=!!L;if(L)$('lockType').value=L.type||'pin';$('lockSet').classList.toggle('open',!!L);$('lockAfter').value=String(L?.after??5)}
 const LKT={pin:{unlock:'비밀번호를 입력해 주세요',verify:'지금 비밀번호를 입력해 주세요',set1:'새 비밀번호 6자리를 정해 주세요',set2:'한 번 더 입력해 주세요'},
   pattern:{unlock:'패턴을 그려 주세요',verify:'지금 패턴을 그려 주세요',set1:'새 패턴을 그려 주세요',set2:'한 번 더 그려 주세요'}};
 let lkType='pin',pSeq=[],pDraw=false,pPt=null;
@@ -572,7 +573,7 @@ function drawLock(){const T=LKT[lkType];$('lkT').textContent=T[lkMode]||'';const
   const pat=lkType==='pattern';$('lkD').hidden=pat;$('lkP').hidden=pat;$('lkPat').hidden=!pat;$('lkPX').hidden=!pat||lkMode==='unlock';
   [...$('lkD').children].forEach((d,i)=>d.classList.toggle('on',i<lkBuf.length));$('lkX').classList.toggle('hide',lkMode==='unlock');$('lkF').hidden=!(lkMode==='unlock'||lkMode==='verify');
   $('lkF').textContent=pat?'패턴을 잊으셨나요?':'비밀번호를 잊으셨나요?';const sw=$('lkSw');sw.hidden=lkMode!=='set1';sw.textContent=pat?'숫자 비밀번호로 정하기':'패턴으로 정하기'}
-function openLock(mode,cb){lkMode=mode;lkCb=cb||null;lkBuf='';lkMsg='';pSeq=[];pDraw=false;lkType=(mode==='set1'?null:lockData()?.type)||(mode==='set1'?(lockData()?.type||'pin'):'pin');patDraw();$('lkMain').style.display='contents';$('lkForgot').hidden=true;drawLock();$('lock').hidden=false;document.documentElement.classList.add('locked')}
+function openLock(mode,cb,type){lkMode=mode;lkCb=cb||null;lkBuf='';lkMsg='';pSeq=[];pDraw=false;lkType=type||(lockData()?.type)||'pin';patDraw();$('lkMain').style.display='contents';$('lkForgot').hidden=true;drawLock();$('lock').hidden=false;document.documentElement.classList.add('locked')}
 async function lkDone(){
   lkBusy=true;const pin=lkBuf;lkBuf='';const pat=lkType==='pattern',word=pat?'패턴이':'비밀번호가';let ok=false;
   if(lkMode==='unlock'||lkMode==='verify'){const L=lockData();
@@ -609,8 +610,10 @@ $('lkF').addEventListener('click',()=>{
   if(hasKey)$('lkCodeOk').onclick=()=>{if($('lkCode').value===liveCfg().key){saveLock(null);const cb=lkCb;closeLock();syncLockUI();cb&&cb(false);toast('잠금을 풀었어요. 필요하면 설정에서 비밀번호를 다시 정해 주세요')}else{$('lkCode').value='';$('lkCode').placeholder='접속 코드가 맞지 않아요'}};
 });
 $('lockOn').addEventListener('change',()=>{const want=$('lockOn').checked;$('lockOn').checked=!want;
-  if(want)openLock('set1',ok=>{syncLockUI();if(ok)toast('비밀번호 잠금을 켰어요')});
+  if(want)openLock('set1',ok=>{syncLockUI();if(ok)toast($('lockType').value==='pattern'?'패턴 잠금을 켰어요':'비밀번호 잠금을 켰어요')},$('lockType').value);
   else openLock('verify',ok=>{if(ok){saveLock(null);toast('비밀번호 잠금을 껐어요')}syncLockUI()})});
+$('lockType').addEventListener('change',()=>{const L=lockData(),t=$('lockType').value;if(!L)return;
+  openLock('verify',ok=>{if(ok)openLock('set1',ok2=>{syncLockUI();if(ok2)toast(t==='pattern'?'패턴 잠금으로 바꿨어요':'숫자 비밀번호로 바꿨어요')},t);else syncLockUI()})});
 $('lockChange').addEventListener('click',()=>openLock('verify',ok=>{if(ok)openLock('set1',ok2=>{syncLockUI();if(ok2)toast('비밀번호를 바꿨어요')})}));
 $('lockAfter').addEventListener('change',()=>{const L=lockData();if(L){L.after=Number($('lockAfter').value);saveLock(L);toast('자동 잠금 시간을 바꿨어요')}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}const L=lockData();if(L&&!lkMode&&hiddenAt&&Date.now()-hiddenAt>=(L.after??5)*60000)openLock('unlock')});
