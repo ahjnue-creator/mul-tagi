@@ -64,7 +64,9 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 .item{position:relative;z-index:1;background:var(--card)!important;transition:transform .25s cubic-bezier(.2,.8,.2,1);touch-action:pan-y;user-select:none;-webkit-user-select:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;padding:14px 20px;border-radius:0;min-height:60px;color:var(--ink);font-weight:400}
 .srow{position:relative;overflow:hidden;transition:transform .18s ease;-webkit-touch-callout:none}.srow.lift{transition:none;z-index:3;box-shadow:0 12px 28px rgba(0,0,0,.18);border-radius:14px}.srow.lift .item{background:var(--card)!important}html.dragging,html.dragging *{user-select:none;-webkit-user-select:none}.srow+.srow{border-top:1px solid var(--line)}
 .sdel{position:absolute;top:0;right:0;bottom:0;width:76px;min-height:0;border-radius:0;background:var(--up);color:#fff;display:grid;place-items:center}
-.sdel{visibility:hidden}.srow.reveal .sdel{visibility:visible}
+.sdel,.shid{visibility:hidden}.srow.reveal .sdel,.srow.reveal .shid{visibility:visible}
+.shid{position:absolute;top:0;right:76px;bottom:0;width:76px;min-height:0;border-radius:0;background:#8b95a1;color:#fff;display:grid;place-items:center;align-content:center;gap:3px;font-size:12px;font-weight:600}.shid:active{transform:none;filter:brightness(.92)}.sdel{align-content:center;gap:3px;font-size:12px;font-weight:600}
+.hidtg{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;min-height:44px;background:transparent;color:var(--mute);font-size:14px;font-weight:600}.hidtg svg{transition:transform .2s}.hidtg.on svg{transform:rotate(180deg)}.gcard.hidc .item .nm,.gcard.hidc .item .r,.gcard.hidc .item .qp{opacity:.55}
 .sdel:active{transform:none;filter:brightness(.92)}
 .item.drag{transition:none}
 .item:active{filter:brightness(.97);transform:none}
@@ -361,7 +363,7 @@ $('tUndo').addEventListener('click',()=>{undoFn&&undoFn();undoFn=null;$('toast')
 
 const stCol={up:'var(--up)',dn:'var(--dn)',eq:'var(--mute)'};
 function drawChips(){
-  $('chips').innerHTML=S.stocks.map((s,i)=>(i!==S.sel&&isBlank(s))?'':`<button type="button" class="chip${i===S.sel?' on':''}" data-s="${i}"><span class="dot" style="background:${stCol[s.st]||'var(--line)'}"></span><em>${esc(nameOf(s))}</em></button>`).join('')+'<button type="button" class="chip addc" id="addStock">+ 종목 추가</button>';
+  $('chips').innerHTML=S.stocks.map((s,i)=>(i!==S.sel&&(isBlank(s)||s.hid))?'':`<button type="button" class="chip${i===S.sel?' on':''}" data-s="${i}"><span class="dot" style="background:${stCol[s.st]||'var(--line)'}"></span><em>${esc(nameOf(s))}</em></button>`).join('')+'<button type="button" class="chip addc" id="addStock">+ 종목 추가</button>';
 }
 function select(i){save();S.sel=i;applyStock(cur().d);drawChips();$('chips').children[i]?.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'})}
 
@@ -480,17 +482,21 @@ const tv=s=>{const q=liveCfg().on?qFor(s.d.code):null,ok=q&&!q.error,c=ok?(q.dif
   return `<span class="tcol c"><b>${ok?fmt(q.price,0):'–'}</b></span><span class="tcol c ${c}">${ok?ar+fmt(Math.abs(q.diff),0):'–'}</span><span class="tcol c ${c}">${ok?(q.rate>0?'+':'')+q.rate.toFixed(2)+'%':'–'}</span>`};
 const avLine=m=>m.na?`평단 ${fmt(m.na)}원`:'';
 const isBlank=s=>!(s.d.name||'').trim()&&!num(s.d.avg)&&!num(s.d.qty)&&!(s.d.code||'').trim()&&!(s.d.buys||[]).some(b=>num(b.q)||num(b.p));
+let showHid=false;
+const EYEX='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>',EYE='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+function toggleHide(i){save();const st=S.stocks[i],nm=nameOf(st),h=!st.hid;if(h)st.hid=true;else delete st.hid;persist();drawChips();renderHome();toast(h?`${nm}을(를) 숨겼어요`:`${nm}을(를) 다시 보이게 했어요`,()=>{if(h)delete st.hid;else st.hid=true;persist();drawChips();renderHome()})}
 function renderHome(){
   const o=optNow(),ms=S.stocks.map((s,i)=>({i,s,m:metrics(s.d,o)}));
   const mono=$('stealthOn').checked;$('vHome').classList.toggle('mono',mono);document.documentElement.classList.toggle('mono',mono);$('monoSw').checked=mono;
   const C0=ms.reduce((t,x)=>t+x.m.cost,0),RL=ms.reduce((t,x)=>t+(x.m.real||0),0),n=ms.filter(x=>x.m.na).length;
   const k='manual';document.querySelectorAll('#sorts button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-  const ord=ms.filter(x=>!isBlank(x.s));
+  let ord=ms.filter(x=>!isBlank(x.s));
   if(k==='rate')ord.sort((a,b)=>(a.m.chg??1e9)-(b.m.chg??1e9));
   if(k==='cost')ord.sort((a,b)=>b.m.cost-a.m.cost);
   if(k==='name')ord.sort((a,b)=>nameOf(a.s).localeCompare(nameOf(b.s),'ko'));
-  const empty=!ord.length;
-  const rowH=({i,s,m})=>`<div class="srow"><button type="button" class="sdel" data-delstock="${i}" aria-label="${esc(nameOf(s))} 삭제"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button><button type="button" class="item${mqW.matches&&i===S.sel?' sel':''}" data-open="${i}"><span class="nm"><b>${esc(nameOf(s))}</b><small class="avl"><span class="tci">${esc((s.d.code||'').replace(/^(NAS|NYS|AMS):/,''))}${s.d.code&&m.na?' · ':''}</span>${avLine(m)}</small></span>${qv(s,m)}${tv(s)}<span class="chev" aria-hidden="true">›</span></button></div>`;
+  const hidL=ord.filter(x=>x.s.hid);ord=ord.filter(x=>!x.s.hid);if(!hidL.length)showHid=false;
+  const empty=!ord.length&&!hidL.length;
+  const rowH=({i,s,m})=>`<div class="srow"><button type="button" class="shid" data-hidstock="${i}" aria-label="${esc(nameOf(s))} ${s.hid?'보이기':'숨기기'}">${s.hid?EYE:EYEX}<span>${s.hid?'보이기':'숨기기'}</span></button><button type="button" class="sdel" data-delstock="${i}" aria-label="${esc(nameOf(s))} 삭제"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg><span>삭제</span></button><button type="button" class="item${mqW.matches&&i===S.sel?' sel':''}" data-open="${i}"><span class="nm"><b>${esc(nameOf(s))}</b><small class="avl"><span class="tci">${esc((s.d.code||'').replace(/^(NAS|NYS|AMS):/,''))}${s.d.code&&m.na?' · ':''}</span>${avLine(m)}</small></span>${qv(s,m)}${tv(s)}<span class="chev" aria-hidden="true">›</span></button></div>`;
   const kind=s=>{const c=resolveCode(s.d.code);return !c?'etc':c.includes(':')?'us':'kr'};
   const G=[['kr','국내'],['us','미국'],['etc','종목코드 없음']].map(([k,l])=>[l,ord.filter(x=>kind(x.s)===k)]).filter(g=>g[1].length);
   const LH='<div class="lhead tcol"><span>종목</span><span>현재가</span><span>전일 대비</span><span>등락률</span><span></span></div>';
@@ -498,8 +504,8 @@ function renderHome(){
   const T=agg(ord),cc=v=>v>0?'up':v<0?'dn':'',pr=a=>a.cost?(a.pl/a.cost*100):0,pct=a=>`${pr(a)>0?'+':''}${pr(a).toFixed(2)}%`;
   const kr=agg(ord.filter(x=>kind(x.s)==='kr')),us=agg(ord.filter(x=>kind(x.s)==='us'));
   const line=(l,a)=>a.n?`<span>${l}</span><em>${fmt(a.ev,0)}원</em><em class="${cc(a.pl)}">${sign(a.pl,0)}원 (${pct(a)})</em>`:'';
-  const sumH=empty?'':`<div class="sum${S.sumOpen===false?'':' open'}"><button type="button" class="sumh" data-sum="1" aria-expanded="${S.sumOpen!==false}"><b>현황</b><span class="sv"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="sumb"><div><div class="sumg">${T.n?`<div><span>총 평가금</span><b>${fmt(T.ev,0)}원</b></div><div><span>총 매수금</span><b>${fmt(T.cost,0)}원</b></div><div style="grid-column:1/-1"><span>수익금</span><b class="${cc(T.pl)}">${sign(T.pl,0)}원<small class="${cc(T.pl)}">(${pct(T)})</small></b></div>${kr.n&&us.n?`<div class="sumx">${line('국내',kr)}${line('미국',us)}</div>`:''}${T.miss?`<p class="sumn">시세를 못 받은 ${T.miss}개 종목은 빠져 있어요</p>`:''}`:`<p class="sumn" style="margin:0${live?';display:flex;align-items:center;gap:8px':''}">${live?'<span class="qspin" style="animation-delay:-${Date.now()%800}ms" aria-hidden="true"></span>시세를 받는 중이에요':'설정에서 실시간 시세를 켜면 평가금과 수익금이 보여요'}</p>`}</div></div></div></div>`;
-  $('hList').innerHTML=sumH+(empty?'<div class="empty">아직 등록한 종목이 없어요<br><button type="button" class="addbig" data-add="1">첫 종목 추가하기</button></div>':G.map(([l,rows])=>'<div class="grp">'+(G.length>1?`<div class="ghead"><span>${l}</span><small>${rows.length}개</small></div>`:'')+`<div class="gcard">${LH}${rows.map(rowH).join('')}</div>`+'</div>').join(''));$('hList').classList.toggle('two',G.length>1);window.closeSwipe?.();
+  const sumH=!ord.length?'':`<div class="sum${S.sumOpen===false?'':' open'}"><button type="button" class="sumh" data-sum="1" aria-expanded="${S.sumOpen!==false}"><b>현황</b><span class="sv"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="sumb"><div><div class="sumg">${T.n?`<div><span>총 평가금</span><b>${fmt(T.ev,0)}원</b></div><div><span>총 매수금</span><b>${fmt(T.cost,0)}원</b></div><div style="grid-column:1/-1"><span>수익금</span><b class="${cc(T.pl)}">${sign(T.pl,0)}원<small class="${cc(T.pl)}">(${pct(T)})</small></b></div>${kr.n&&us.n?`<div class="sumx">${line('국내',kr)}${line('미국',us)}</div>`:''}${T.miss?`<p class="sumn">시세를 못 받은 ${T.miss}개 종목은 빠져 있어요</p>`:''}`:`<p class="sumn" style="margin:0${live?';display:flex;align-items:center;gap:8px':''}">${live?'<span class="qspin" style="animation-delay:-${Date.now()%800}ms" aria-hidden="true"></span>시세를 받는 중이에요':'설정에서 실시간 시세를 켜면 평가금과 수익금이 보여요'}</p>`}</div></div></div></div>`;
+  $('hList').innerHTML=sumH+(empty?'<div class="empty">아직 등록한 종목이 없어요<br><button type="button" class="addbig" data-add="1">첫 종목 추가하기</button></div>':G.map(([l,rows])=>'<div class="grp">'+(G.length>1?`<div class="ghead"><span>${l}</span><small>${rows.length}개</small></div>`:'')+`<div class="gcard">${LH}${rows.map(rowH).join('')}</div>`+'</div>').join('')+(ord.length?'':'<div class="empty">보이는 종목이 없어요<br>숨긴 종목은 아래에서 볼 수 있어요</div>')+(hidL.length?`<button type="button" class="hidtg${showHid?' on':''}" data-hidtg="1" aria-expanded="${showHid}">숨긴 종목 ${hidL.length}개 ${showHid?'접기':'보기'}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`+(showHid?`<div class="grp"><div class="gcard hidc">${hidL.map(rowH).join('')}</div></div>`:''):''));$('hList').classList.toggle('two',G.length>1);window.closeSwipe?.();
 }
 function showView(v){view=v;const w=mqW.matches;$('vHome').hidden=!w&&v!=='home';$('vCalc').hidden=!w&&v!=='calc';$('vSet').hidden=v!=='set';if(v==='home'||w)renderHome();if(!w)window.scrollTo(0,0)}
 function show(v,fromPop){
@@ -525,7 +531,7 @@ addEventListener('popstate',e=>{const v=e.state?.v||'home';try{save()}catch(_){}
 mqW.addEventListener?.('change',()=>show(view));
 function openStock(i){save();S.sel=i;applyStock(cur().d);drawChips();show('calc');setTimeout(()=>loadChart(),0)}
 function addStock(){save();const e=S.stocks.findIndex(x=>!x.d.name?.trim()&&!num(x.d.avg)&&!num(x.d.qty));if(e>=0)S.sel=e;else{S.stocks.push(newStock());S.sel=S.stocks.length-1}applyStock(cur().d);drawChips();show('calc');$('name').focus();toast('새 종목을 추가했어요. 이름부터 적어 주세요')}
-$('hList').addEventListener('click',e=>{const sb=e.target.closest('[data-sum]');if(sb){const el=sb.parentElement,o=!el.classList.contains('open');el.classList.toggle('open',o);sb.setAttribute('aria-expanded',o);S.sumOpen=o;persist();return}const b=e.target.closest('[data-open],[data-add]');if(!b)return;if(b.dataset.add){if(!cur().d.name&&!num(cur().d.avg)){show('calc');$('name').focus()}else addStock()}else openStock(+b.dataset.open)});
+$('hList').addEventListener('click',e=>{if(e.target.closest('[data-hidtg]')){showHid=!showHid;renderHome();return}const sb=e.target.closest('[data-sum]');if(sb){const el=sb.parentElement,o=!el.classList.contains('open');el.classList.toggle('open',o);sb.setAttribute('aria-expanded',o);S.sumOpen=o;persist();return}const b=e.target.closest('[data-open],[data-add]');if(!b)return;if(b.dataset.add){if(!cur().d.name&&!num(cur().d.avg)){show('calc');$('name').focus()}else addStock()}else openStock(+b.dataset.open)});
 $('homeAdd').addEventListener('click',addStock);
 $('monoSw').addEventListener('change',()=>{$('stealthOn').checked=$('monoSw').checked;S.opt=optNow();persist();renderHome()});
 $('setBtn').addEventListener('click',()=>{save();show('set')});$('bkCopy').addEventListener('click',async()=>{save();const t=makeBackup($('bkKey').checked),o=$('bkOut');o.value=t;o.hidden=false;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}if(!ok){o.readOnly=false;o.focus();o.setSelectionRange(0,t.length);try{ok=document.execCommand('copy')}catch(e){}o.readOnly=true}toast(ok?`백업 코드를 복사했어요 · 종목 ${S.stocks.filter(x=>!isBlank(x)).length}개`:'아래 코드를 길게 눌러 전체 복사해 주세요')});
@@ -543,7 +549,7 @@ $('setBack').addEventListener('click',()=>{save();show('home')});
 $('backBtn').addEventListener('click',()=>{save();show('home')});
 function deleteStock(i){save();const prev=clone(S),nm=nameOf(S.stocks[i]);S.stocks.splice(i,1);if(i<S.sel)S.sel--;if(!S.stocks.length)S.stocks.push(newStock());S.sel=Math.min(S.sel,S.stocks.length-1);applyStock(cur().d);drawChips();renderHome();toast(`${nm}을(를) 삭제했어요`,()=>{S=prev;applyOpt(S.opt);applyStock(cur().d);drawChips();renderHome()})}
 {
-  const L=$('hList'),W=76;let sw=null,openIt=null,moved=false;
+  const L=$('hList'),W=152;let sw=null,openIt=null,moved=false;
   const close=it=>{if(!it)return;it.style.transform='';const r=it.parentElement;setTimeout(()=>{if(!it.style.transform)r.classList.remove('reveal')},260);if(openIt===it)openIt=null};
   const openRow=it=>{it.parentElement.classList.add('reveal');it.style.transform=`translateX(-${W}px)`;openIt=it};
   const begin=(x,y,t)=>{const it=t.closest('.item');if(!it)return;if(openIt&&openIt!==it)close(openIt);sw={it,x,y,t0:Date.now(),base:it===openIt?-W:0,dx:0,lock:null}};
@@ -562,6 +568,7 @@ function deleteStock(i){save();const prev=clone(S),nm=nameOf(S.stocks[i]);S.stoc
     L.addEventListener('pointerup',end);L.addEventListener('pointercancel',end);
   }
   L.addEventListener('click',e=>{
+    const hb=e.target.closest('[data-hidstock]');if(hb){e.stopImmediatePropagation();openIt=null;toggleHide(+hb.dataset.hidstock);return}
     const d=e.target.closest('[data-delstock]');if(d){e.stopImmediatePropagation();openIt=null;deleteStock(+d.dataset.delstock);return}
     if(moved){moved=false;e.stopImmediatePropagation();return}
     if(openIt&&e.target.closest('.item')){e.stopImmediatePropagation();close(openIt)}
