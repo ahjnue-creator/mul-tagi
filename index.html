@@ -35,7 +35,12 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 </head>
 <body>
 <div id="cbar" aria-hidden="true"></div><div id="tbar"><span id="tbT" aria-hidden="true">내 종목</span><div id="tbAc"></div></div><div id="ptr" aria-hidden="true"><i></i></div>
+<nav id="tabb" aria-label="화면 이동"><span class="tgl" id="tgl"></span>
+<button type="button" data-tab="idx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg><span>주요지수</span></button>
+<button type="button" data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h10M7 17h6"/></svg><span>종목</span></button>
+<button type="button" data-tab="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>설정</span></button></nav>
 <main>
+<div id="vIdx" hidden><div class="hhead"><div><h1>주요지수</h1></div></div><div id="ixBody"></div></div>
 <div id="vHome">
 <style>
 .hhead{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 4px}
@@ -297,6 +302,24 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 </style>
 <style>
 html,body{touch-action:pan-x pan-y}
+#tabb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:9;display:flex;gap:2px;padding:5px;border-radius:30px;background:color-mix(in srgb,var(--card) 55%,transparent);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid color-mix(in srgb,var(--card) 80%,transparent);box-shadow:0 8px 28px rgba(0,0,0,.12),inset 0 1px 0 color-mix(in srgb,#fff 55%,transparent);transition:opacity .2s,transform .25s}
+#tabb.off{opacity:0;pointer-events:none;transform:translate(-50%,20px)}
+#tabb button{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:84px;height:52px;min-height:0;padding:0;border-radius:24px;background:transparent;color:var(--mute);font-size:11px;font-weight:700;transition:color .25s,width .35s cubic-bezier(.3,1.2,.5,1),height .35s cubic-bezier(.3,1.2,.5,1)}
+#tabb button span{transition:opacity .2s,max-height .3s;max-height:16px;overflow:hidden}
+#tabb.mini{padding:4px}#tabb.mini button{width:56px;height:40px;gap:0}#tabb.mini button span{opacity:0;max-height:0}#tabb.mini button svg{width:20px;height:20px}
+#tabb.mini .tgl{top:4px}
+#tabb button svg{width:22px;height:22px}#tabb button:active{transform:none}
+#tabb button.on{color:var(--blue)}html.mono #tabb button.on{color:var(--ink)}
+#tabb .tgl{position:absolute;z-index:1;top:5px;left:5px;width:84px;height:52px;border-radius:24px;background:color-mix(in srgb,var(--blue) 13%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 60%,transparent);transition:left .42s cubic-bezier(.3,1.35,.5,1),width .35s cubic-bezier(.3,1.2,.5,1),height .35s cubic-bezier(.3,1.2,.5,1)}
+html.mono #tabb .tgl{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+#tabb .tgl.sq{animation:acsq .42s cubic-bezier(.3,1.35,.5,1)}
+#setBtn,#setBack{display:none!important}
+.toast{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+#vIdx .ix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+#vIdx .ixc{background:color-mix(in srgb,var(--card) 58%,transparent);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid color-mix(in srgb,var(--card) 75%,transparent);border-radius:20px;padding:14px 14px 10px;min-width:0}
+#vIdx .ixc span{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}#vIdx .ixc b{display:block;font-size:20px;font-weight:800;letter-spacing:-.4px;margin-top:4px;white-space:nowrap}#vIdx .ixc small{font-size:13px;font-weight:600;white-space:nowrap}#vIdx .ixc svg{display:block;width:100%;height:34px;margin-top:6px}
+#vIdx .ixh{font-size:14px;font-weight:700;color:var(--sub);margin:18px 6px 0}#vIdx .ixn{font-size:12px;color:var(--mute);margin:16px 6px 0;text-align:center}#vIdx .ixe{font-size:13px;color:var(--mute);margin-top:8px}
+#vIdx .ixm{background:color-mix(in srgb,var(--card) 58%,transparent);border-radius:20px;padding:22px;text-align:center;color:var(--mute);font-size:14px;margin-top:14px}
 .sum .sumg>*{opacity:0;transform:translateY(10px) scale(.98);transition:opacity .3s ease,transform .42s cubic-bezier(.3,1.3,.5,1)}
 .sum.open .sumg>*{opacity:1;transform:none}
 .sum.open .sumg>*:nth-child(2){transition-delay:.05s}.sum.open .sumg>*:nth-child(3){transition-delay:.1s}.sum.open .sumg>*:nth-child(4){transition-delay:.15s}.sum.open .sumg>*:nth-child(n+5){transition-delay:.2s}
@@ -619,7 +642,7 @@ function renderHome(){
   const sumH=!ord.length?'':`<div class="sum${S.sumOpen===false?'':' open'}"><button type="button" class="sumh" data-sum="1" aria-expanded="${S.sumOpen!==false}"><b>현황</b><span class="sv"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="sumb"><div><div class="sumg">${T.n?`<div><span>총 평가금</span><b>${fmt(T.ev,0)}원</b></div><div><span>총 매수금</span><b>${fmt(T.cost,0)}원</b></div><div style="grid-column:1/-1"><span>수익금</span><b class="${cc(T.pl)}">${sign(T.pl,0)}원<small class="${cc(T.pl)}">(${pct(T)})</small></b></div>${(()=>{const A=kr.n&&us.n?line('국내',kr)+line('해외',us):'',B=useAc&&!S.homeAc&&acExp?acL.map(a=>line(esc(acLabel(a)),agg(allOrd.filter(x=>acOf(x)===a)))).join(''):'';return A||B?`<div class="sumx">${A}${A&&B?'<i class="sxd"></i>':''}${B}</div>`:''})()}${T.miss?`<p class="sumn">시세를 못 받은 ${T.miss}개 종목은 빠져 있어요</p>`:''}`:`<p class="sumn" style="margin:0${live?';display:flex;align-items:center;gap:8px':''}">${live?'<span class="qspin" style="animation-delay:-${Date.now()%800}ms" aria-hidden="true"></span>시세를 받는 중이에요':'설정에서 실시간 시세를 켜면 평가금과 수익금이 보여요'}</p>`}</div></div></div></div>`;
   $('hList').innerHTML=acTabs+sumH+(empty?'<div class="empty">아직 등록한 종목이 없어요<br><button type="button" class="addbig" data-add="1">첫 종목 추가하기</button></div><div class="hfoot" id="hFoot"></div>':G.map(([l,rows])=>'<div class="grp">'+(G.length>1?`<div class="ghead"><span>${l}</span><small>${rows.length}개</small></div>`:'')+`<div class="gcard">${LH}${rows.map(rowH).join('')}</div>`+'</div>').join('')+(ord.length?'':'<div class="empty">보이는 종목이 없어요<br>숨긴 종목은 아래에서 볼 수 있어요</div>')+'<div class="hfoot" id="hFoot">'+(hidL.length&&!S.homeAc?`<button type="button" class="hidtg${showHid?' on':''}" data-hidtg="1" aria-expanded="${showHid}" aria-label="숨긴 종목 ${showHid?'접기':'보기'}"><i></i><i></i><i></i></button>`:'')+'</div>'+(hidL.length&&!S.homeAc?(showHid?(HG=>HG.map(([l,rows])=>`<div class="grp hidg">${HG.length>1?`<div class="ghead"><span>${l}</span><small>${rows.length}개</small></div>`:''}<div class="gcard hidc">${rows.map(rowH).join('')}</div></div>`).join(''))([['kr','국내'],['us','해외'],['etc','종목코드 없음']].map(([k,l])=>[l,hidL.filter(x=>kind(x.s)===k)]).filter(g=>g[1].length)):''):''));const tbA=$('tbAc');if(tbA){const tbCh='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:3px"><path d="M6 9l6 6 6-6"/></svg>';$('tbar').classList.toggle('hasac',!!useAc);if(!useAc)tbExp=false;tbA.innerHTML=!useAc?'':!tbExp?`<button type="button" class="tbp on" data-tbx="1" aria-expanded="false" aria-label="계좌 고르기">${S.homeAc?esc(acLabel(S.homeAc)):'전체'}${tbCh}</button>`:`<div class="tbl"><button type="button" data-thac="" class="tbp${S.homeAc?'':' on'}">전체</button>${acL.map(a=>`<button type="button" data-thac="${esc(a)}" class="tbp${S.homeAc===a?' on':''}">${esc(acLabel(a))}</button>`).join('')}</div>`;window.syncTbar?.()}$('hFoot').appendChild(window.SETB||(window.SETB=$('setBtn')));$('hList').classList.toggle('two',G.length>1);fitSumx();placeAcPill();window.closeSwipe?.();
 }
-function showView(v){const pv=view;view=v;document.documentElement.dataset.view=v;const w=mqW.matches;if(!w&&pv==='calc'&&v==='home'&&!window.__noPop&&!$('vCalc').hidden&&popOut()){$('vSet').hidden=true;window.syncTbar?.();return}window.__noPop=false;$('vHome').hidden=!w&&v!=='home';$('vCalc').hidden=!w&&v!=='calc';$('vSet').hidden=v!=='set';if(v==='home'||w)renderHome();if(v==='calc'||w){chPrev=null;placeChPill()}window.syncCbar?.();if(!w)window.scrollTo(0,v==='home'&&pv==='calc'?(window.homeY||0):0);window.syncTbar?.()}
+function showView(v){const pv=view;view=v;document.documentElement.dataset.view=v;const w=mqW.matches;if(!w&&pv==='calc'&&v==='home'&&!window.__noPop&&!$('vCalc').hidden&&popOut()){$('vSet').hidden=true;$('vIdx').hidden=true;window.syncTab?.();window.syncTbar?.();return}window.__noPop=false;const tabv=v==='idx'||v==='set';$('vIdx').hidden=v!=='idx';$('vHome').hidden=tabv||(!w&&v!=='home');$('vCalc').hidden=tabv||(!w&&v!=='calc');$('vSet').hidden=v!=='set';if(v==='idx')loadIdx();window.syncTab?.();if(v==='home'||w)renderHome();if(v==='calc'||w){chPrev=null;placeChPill()}window.syncCbar?.();if(!w)window.scrollTo(0,v==='home'&&pv==='calc'?(window.homeY||0):0);window.syncTbar?.()}
 function show(v,fromPop){
   if(!fromPop){try{const cur=history.state?.v||'home';
     if(v==='home'){if(cur!=='home'){history.back();return}}
@@ -642,6 +665,33 @@ addEventListener('popstate',e=>{const v=e.state?.v||'home';try{save()}catch(_){}
 }
 mqW.addEventListener?.('change',()=>show(view));
 try{history.scrollRestoration='manual'}catch(e){}
+{ // 아래 유리 탭 바
+  const tb=$('tabb'),gl=$('tgl');let last=null;
+  window.syncTab=()=>{const t=view==='calc'&&!mqW.matches?null:view==='idx'?'idx':view==='set'?'set':'home';tb.classList.toggle('off',!t);if(!t)return;
+    const b=tb.querySelector(`[data-tab="${t}"]`);tb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const mini=tb.classList.contains('mini'),i=[...tb.querySelectorAll('button')].indexOf(b);gl.style.left=(mini?4+i*58:5+i*86)+'px';gl.style.width=(mini?56:84)+'px';gl.style.height=(mini?40:52)+'px';
+    if(last&&last!==t){gl.classList.remove('sq');void gl.offsetWidth;gl.classList.add('sq')}last=t};
+  tb.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;if(t===(view==='calc'?'home':view)){if(t!=='set')window.scrollTo({top:0,behavior:'smooth'});return}
+    if(t==='set'){if(TOUR){toast('둘러보기 중에는 설정을 열 수 없어요');return}save();show('set');prepBackup();return}
+    if(view!=='calc')try{save()}catch(_){}show(t)});
+  let ly=0;addEventListener('scroll',()=>{const y=Math.max(0,scrollY),d=y-ly;if(Math.abs(d)<6&&y>10)return;const m=y>60&&d>0;if(m!==tb.classList.contains('mini')){tb.classList.toggle('mini',m);window.syncTab()}ly=y},{passive:true});
+  requestAnimationFrame(()=>{gl.style.transition='none';window.syncTab();requestAnimationFrame(()=>gl.style.transition='')});
+}
+// 주요지수
+let IX=(()=>{try{return JSON.parse(localStorage.getItem('mulTagi.idx')||'null')}catch(e){return null}})(),ixErr='',ixBusy=false,ixTimer=null;
+const f2=v=>(+v||0).toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const IXG=[['국내',['kospi','kosdaq']],['해외',['nasdaq','sp500','dow','sox']],['환율',['usdkrw']]];
+function ixSpark(a,up){if(!a||a.length<2)return'';const lo=Math.min(...a),hi=Math.max(...a),r=hi-lo||1,pts=a.map((v,i)=>`${(i/(a.length-1)*100).toFixed(1)},${(30-(v-lo)/r*26).toFixed(1)}`).join(' ');return `<svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${up?'var(--up)':'var(--dn)'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${pts}"/></svg>`}
+function renderIdx(){const box=$('ixBody');if(!box)return;const c=liveCfg();
+  if(!c.on||!c.url||!c.key){box.innerHTML='<div class="ixm">설정에서 실시간 시세를 켜면<br>주요지수가 보여요</div>';return}
+  const map={};(IX?.items||[]).forEach(x=>map[x.key]=x);const sk=!IX;
+  box.innerHTML=IXG.map(([g,keys])=>`<div class="ixh">${g}</div><div class="ix">${keys.map(k=>{const x=map[k];
+    if(sk)return `<div class="ixc"><span class="sk" style="width:60px;height:13px"></span><b><span class="sk" style="width:110px;height:22px"></span></b><small><span class="sk" style="width:90px;height:12px"></span></small><span class="sk" style="display:block;width:100%;height:30px;margin-top:8px"></span></div>`;
+    if(!x||x.error||!x.price)return `<div class="ixc"><span>${esc(x?.name||k)}</span><b>–</b><div class="ixe">받지 못했어요</div></div>`;
+    const up=x.diff>0,dn=x.diff<0,cl=up?'up':dn?'dn':'',ar=up?'▲':dn?'▼':'',sp=(x.spark||[]).slice(-22);if(sp.length&&Math.abs(sp[sp.length-1]-x.price)>1e-9)sp.push(x.price);
+    return `<div class="ixc"><span>${esc(x.name)}</span><b class="${cl}">${f2(x.price)}${k==='usdkrw'?'원':''}</b><small class="${cl}">${ar}${f2(Math.abs(x.diff))} (${x.rate>0?'+':''}${(+x.rate||0).toFixed(2)}%)</small>${ixSpark(sp,x.diff>=0)}</div>`}).join('')}</div>`).join('')+`<p class="ixn">${ixErr?esc(ixErr):IX?`작은 그래프는 최근 한 달 흐름 · ${hm(IX.t)} 기준`:''}</p>`}
+async function loadIdx(){renderIdx();clearTimeout(ixTimer);const c=liveCfg();if(!c.on||!c.url||!c.key||ixBusy)return;ixBusy=true;
+  try{const r=await fetch(`${c.url}/index`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok){IX=b;ixErr='';try{localStorage.setItem('mulTagi.idx',JSON.stringify(b))}catch(e){}}else ixErr=b.error||'지수를 받지 못했어요'}catch(e){ixErr='중계 서버에 연결하지 못했어요'}
+  ixBusy=false;if(view==='idx'){renderIdx();ixTimer=setTimeout(loadIdx,30000)}}
 function openStock(i,from){window.homeY=scrollY;save();S.sel=i;applyStock(cur().d);drawChips();
   const v=$('vCalc'),h=$('vHome'),rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(mqW.matches||!from||!v.animate||rm){show('calc');setTimeout(()=>loadChart(),0);return}

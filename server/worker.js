@@ -223,6 +223,44 @@ async function chart(code, t, token, env, ctx) {
   ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${ttl}` } })));
   return body;
 }
+// ---------- 주요지수 ----------
+const IDX = [
+  ['kospi', '코스피', 'kr', '0001'], ['kosdaq', '코스닥', 'kr', '1001'],
+  ['nasdaq', '나스닥', 'N', 'COMP'], ['sp500', 'S&P 500', 'N', 'SPX'], ['dow', '다우존스', 'N', '.DJI'], ['sox', '필라델피아 반도체', 'N', 'SOX'],
+  ['usdkrw', '원/달러', 'X', 'FX@KRW'],
+];
+const sgn = (v, s) => (s === '4' || s === '5') ? -Math.abs(v) : v;
+async function oneIndex([key, name, kind, iscd], token, env) {
+  const end = ymd(kstNow()), start = ymd(new Date(kstNow().getTime() - 45 * 86400e3));
+  try {
+    if (kind === 'kr') {
+      const c = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-index-price', 'FHPUP02100000', { FID_COND_MRKT_DIV_CODE: 'U', FID_INPUT_ISCD: iscd }, token, env);
+      const o = c.output || {};
+      await sleep(60);
+      let spark = [];
+      try {
+        const d = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-daily-indexchartprice', 'FHKUP03500100', { FID_COND_MRKT_DIV_CODE: 'U', FID_INPUT_ISCD: iscd, FID_INPUT_DATE_1: start, FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: 'D' }, token, env);
+        spark = (d.output2 || []).filter(r => r && r.stck_bsop_date && N(r.bstp_nmix_prpr)).sort((a, b) => a.stck_bsop_date < b.stck_bsop_date ? -1 : 1).map(r => N(r.bstp_nmix_prpr));
+      } catch (e) {}
+      return { key, name, price: N(o.bstp_nmix_prpr), diff: sgn(N(o.bstp_nmix_prdy_vrss), o.prdy_vrss_sign), rate: sgn(N(o.bstp_nmix_prdy_ctrt), o.prdy_vrss_sign), spark };
+    }
+    const b = await kisGet('/uapi/overseas-price/v1/quotations/inquire-daily-chartprice', 'FHKST03030100', { FID_COND_MRKT_DIV_CODE: kind, FID_INPUT_ISCD: iscd, FID_INPUT_DATE_1: start, FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: 'D' }, token, env);
+    const o = b.output1 || {};
+    const spark = (b.output2 || []).filter(r => r && r.stck_bsop_date && N(r.ovrs_nmix_prpr)).sort((a, b) => a.stck_bsop_date < b.stck_bsop_date ? -1 : 1).map(r => N(r.ovrs_nmix_prpr));
+    const price = N(o.ovrs_nmix_prpr) || spark[spark.length - 1] || 0;
+    return { key, name, price, diff: sgn(N(o.ovrs_nmix_prdy_vrss), o.prdy_vrss_sign), rate: sgn(N(o.prdy_ctrt), o.prdy_vrss_sign), spark };
+  } catch (e) { return { key, name, error: String(e.message || e) }; }
+}
+async function indices(token, env, ctx) {
+  const key = 'https://kis-index.cache/v1';
+  const hit = await caches.default.match(key);
+  if (hit) return hit.json();
+  const items = [];
+  for (const [i, d] of IDX.entries()) { if (i) await sleep(80); items.push(await oneIndex(d, token, env)); }
+  const body = { ok: true, t: Date.now(), items };
+  ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=30' } })));
+  return body;
+}
 // 초당 호출 제한(EGW00201)에 걸리면 잠깐 쉬었다가 두 번까지 다시 시도
 async function withRetry(fn) {
   let r = await fn();
@@ -266,6 +304,10 @@ export default {
       if (!['1m', 'D', 'W', 'M', 'Y'].includes(t)) return json({ ok: false, error: '차트 종류가 잘못됐어요' }, 400, h);
       try { return json(await chart(c, t, await getToken(env, ctx), env, ctx), 200, h); }
       catch (e) { return json({ ok: false, error: '차트: ' + String(e.message || e) }, 502, h); }
+    }
+    if (url.pathname === '/index') {
+      try { return json(await indices(await getToken(env, ctx), env, ctx), 200, h); }
+      catch (e) { return json({ ok: false, error: '지수: ' + String(e.message || e) }, 502, h); }
     }
     if (url.pathname !== '/price') return json({ ok: false, error: '없는 주소' }, 404, h);
 
