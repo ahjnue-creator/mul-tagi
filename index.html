@@ -67,6 +67,32 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 </style>
 <div class="hhead"><h1>내 종목</h1><button class="copy pri" id="homeAdd" type="button">+ 종목</button></div>
 <section class="list" id="hList"></section>
+<button class="fab" id="setBtn" type="button" aria-label="설정"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+<style>.fab{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:56px;height:56px;min-height:0;padding:0;border-radius:50%;background:var(--card);color:var(--sub);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.16);z-index:8}.fab:active{transform:scale(.94)}</style>
+</div>
+<div id="vSet" hidden>
+<style>#vSet{max-width:640px;margin:0 auto}.copy.gear{width:40px;padding:0;display:grid;place-items:center;color:var(--sub)}.sgrp{font-size:13px;color:var(--mute);font-weight:600;margin:18px 6px 0}</style>
+<div class="top"><button class="copy back" id="setBack" type="button">‹ 내 종목</button></div>
+<div class="hhead" style="padding-top:4px"><h1>설정</h1></div>
+<section>
+  <div class="opt"><div><b>수수료·세금 반영</b><small>매수·매도 수수료와 매도 세금</small></div><label class="sw"><input type="checkbox" id="feeOn" aria-label="수수료·세금 반영"><span></span></label></div>
+  <div class="fees" id="fees"><div><div class="g2">
+    <div><label for="fee">수수료 (%)</label><input id="fee" inputmode="decimal" placeholder="0.015"></div>
+    <div><label for="tax">매도 세금 (%)</label><input id="tax" inputmode="decimal" placeholder="0.20"></div>
+  </div><p class="hint" style="margin:0 0 8px">기본값은 예시예요. 쓰는 증권사와 시장에 맞게 고쳐 주세요.</p></div></div>
+  <div class="opt"><div><b>소수점 수량</b><small>목표 평단 역산을 소수점 단위로</small></div><label class="sw"><input type="checkbox" id="fracOn" aria-label="소수점 수량"><span></span></label></div>
+  <div class="opt"><div><b>실시간 시세</b><small>한국투자증권 중계 서버에서 현재가 받기</small></div><label class="sw"><input type="checkbox" id="liveOn" aria-label="실시간 시세"><span></span></label></div>
+  <div class="fees" id="liveSet"><div><div class="g2" style="grid-template-columns:minmax(0,1fr);padding-top:4px">
+    <div><label for="liveUrl">중계 서버 주소</label><input id="liveUrl" placeholder="https://….workers.dev" autocomplete="off" inputmode="url" style="text-align:left"></div>
+    <div><label for="liveKey">접속 코드</label><input id="liveKey" type="password" autocomplete="off" style="text-align:left"></div>
+  </div><div style="display:flex;align-items:center;gap:10px;padding:0 0 12px"><button type="button" class="reset" id="liveTest" style="margin:0;width:auto;padding:0 16px">연결 확인</button><small class="hint" id="liveState" style="margin:0"></small></div></div></div>
+  <div class="opt"><div><b>비밀번호 잠금</b><small>앱을 열 때 6자리 비밀번호 확인</small></div><label class="sw"><input type="checkbox" id="lockOn" aria-label="비밀번호 잠금"><span></span></label></div>
+  <div class="fees" id="lockSet"><div><div class="g2" style="padding:4px 0 12px;align-items:end">
+    <div><label for="lockAfter">자동 잠금</label><select id="lockAfter"><option value="0">앱을 떠나면 바로</option><option value="1">1분 뒤</option><option value="5">5분 뒤</option><option value="15">15분 뒤</option></select></div>
+    <button type="button" class="reset" id="lockChange" style="margin:0">비밀번호 변경</button>
+  </div></div></div>
+</section>
+<p class="hint" style="padding:0 6px">설정은 모든 종목에 똑같이 적용되고, 이 기기에만 저장돼요.</p>
 </div>
 <div id="vCalc" hidden>
 <style>
@@ -165,25 +191,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 .fees{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s}.fees>div{overflow:hidden}
 .fees.open{grid-template-rows:1fr}.fees .g2{padding:4px 0 12px}
 </style>
-<section>
-  <h2>설정</h2>
-  <div class="opt"><div><b>수수료·세금 반영</b><small>매수·매도 수수료와 매도 세금</small></div><label class="sw"><input type="checkbox" id="feeOn" aria-label="수수료·세금 반영"><span></span></label></div>
-  <div class="fees" id="fees"><div><div class="g2">
-    <div><label for="fee">수수료 (%)</label><input id="fee" inputmode="decimal" placeholder="0.015"></div>
-    <div><label for="tax">매도 세금 (%)</label><input id="tax" inputmode="decimal" placeholder="0.20"></div>
-  </div><p class="hint" style="margin:0 0 8px">기본값은 예시예요. 쓰는 증권사와 시장에 맞게 고쳐 주세요.</p></div></div>
-  <div class="opt"><div><b>소수점 수량</b><small>목표 평단 역산을 소수점 단위로</small></div><label class="sw"><input type="checkbox" id="fracOn" aria-label="소수점 수량"><span></span></label></div>
-  <div class="opt"><div><b>실시간 시세</b><small>한국투자증권 중계 서버에서 현재가 받기</small></div><label class="sw"><input type="checkbox" id="liveOn" aria-label="실시간 시세"><span></span></label></div>
-  <div class="fees" id="liveSet"><div><div class="g2" style="grid-template-columns:minmax(0,1fr);padding-top:4px">
-    <div><label for="liveUrl">중계 서버 주소</label><input id="liveUrl" placeholder="https://….workers.dev" autocomplete="off" inputmode="url" style="text-align:left"></div>
-    <div><label for="liveKey">접속 코드</label><input id="liveKey" type="password" autocomplete="off" style="text-align:left"></div>
-  </div><div style="display:flex;align-items:center;gap:10px;padding:0 0 12px"><button type="button" class="reset" id="liveTest" style="margin:0;width:auto;padding:0 16px">연결 확인</button><small class="hint" id="liveState" style="margin:0"></small></div></div></div>
-  <div class="opt"><div><b>비밀번호 잠금</b><small>앱을 열 때 6자리 비밀번호 확인</small></div><label class="sw"><input type="checkbox" id="lockOn" aria-label="비밀번호 잠금"><span></span></label></div>
-  <div class="fees" id="lockSet"><div><div class="g2" style="padding:4px 0 12px;align-items:end">
-    <div><label for="lockAfter">자동 잠금</label><select id="lockAfter"><option value="0">앱을 떠나면 바로</option><option value="1">1분 뒤</option><option value="5">5분 뒤</option><option value="15">15분 뒤</option></select></div>
-    <button type="button" class="reset" id="lockChange" style="margin:0">비밀번호 변경</button>
-  </div></div></div>
-</section>
+
 
 <style>
 .sug{position:absolute;left:0;right:-60%;top:calc(100% + 6px);z-index:5;background:var(--card);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:6px;max-height:340px;overflow:auto}
@@ -412,12 +420,13 @@ function renderHome(){
   const empty=ms.every(x=>!x.m.na&&!x.s.d.name);
   $('hList').innerHTML=(empty?'':'<div class="lhead tcol"><span>종목</span><span>현재가</span><span>전일 대비</span><span>등락률</span><span></span></div>')+(empty?'<div class="empty">아직 등록한 종목이 없어요<br><button type="button" class="addbig" data-add="1">첫 종목 추가하기</button></div>':ord.map(({i,s})=>`<div class="srow"><button type="button" class="sdel" data-delstock="${i}" aria-label="${esc(nameOf(s))} 삭제">삭제</button><button type="button" class="item${mqW.matches&&i===S.sel?' sel':''}" data-open="${i}"><span class="nm"><b>${esc(nameOf(s))}</b><small class="tcol">${esc(s.d.code||'')}</small></span>${qv(s)}${tv(s)}<span class="chev" aria-hidden="true">›</span></button></div>`).join(''));window.closeSwipe?.();
 }
-function show(v){view=v;const w=mqW.matches;$('vHome').hidden=!w&&v!=='home';$('vCalc').hidden=!w&&v!=='calc';if(v==='home'||w)renderHome();if(!w)window.scrollTo(0,0)}
+function show(v){view=v;const w=mqW.matches;$('vHome').hidden=!w&&v!=='home';$('vCalc').hidden=!w&&v!=='calc';$('vSet').hidden=v!=='set';if(v==='home'||w)renderHome();if(!w)window.scrollTo(0,0)}
 mqW.addEventListener?.('change',()=>show(view));
 function openStock(i){save();S.sel=i;applyStock(cur().d);drawChips();show('calc')}
 function addStock(){save();const e=S.stocks.findIndex(x=>!x.d.name?.trim()&&!num(x.d.avg)&&!num(x.d.qty));if(e>=0)S.sel=e;else{S.stocks.push(newStock());S.sel=S.stocks.length-1}applyStock(cur().d);drawChips();show('calc');$('name').focus();toast('새 종목을 추가했어요. 이름부터 적어 주세요')}
 $('hList').addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-add]');if(!b)return;if(b.dataset.add){if(!cur().d.name&&!num(cur().d.avg)){show('calc');$('name').focus()}else addStock()}else openStock(+b.dataset.open)});
 $('homeAdd').addEventListener('click',addStock);
+$('setBtn').addEventListener('click',()=>{save();show('set')});$('setBack').addEventListener('click',()=>{save();show('home')});
 $('backBtn').addEventListener('click',()=>{save();show('home')});
 function deleteStock(i){save();const prev=clone(S),nm=nameOf(S.stocks[i]);S.stocks.splice(i,1);if(i<S.sel)S.sel--;if(!S.stocks.length)S.stocks.push(newStock());S.sel=Math.min(S.sel,S.stocks.length-1);applyStock(cur().d);drawChips();renderHome();toast(`${nm}을(를) 삭제했어요`,()=>{S=prev;applyOpt(S.opt);applyStock(cur().d);drawChips();renderHome()})}
 {
