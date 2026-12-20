@@ -1034,7 +1034,7 @@ function chPaintPro(){const cv=CH.cv,a=CH.a;if(!cv||!a)return;const box=cv.paren
     const tl=chLbl(a[ii].t,tab,1);x.font='600 11px Pretendard,-apple-system,sans-serif';const tw=x.measureText(tl).width+12;const bx=Math.max(0,Math.min(PW-tw,px-tw/2));x.fillStyle=INK;x.fillRect(bx,H-19,tw,18);x.fillStyle=CARD;x.textAlign='center';x.textBaseline='middle';x.fillText(tl,bx+tw/2,H-10)}
   const k=a[ii],ref=ii>0?a[ii-1].c:k.o,dd=k.c-ref,pc=ref?dd/ref*100:0,c2=dd>0?'up':dd<0?'dn':'';
   $('chInfo').innerHTML=CH.cx!=null?`<strong>${chF(k.c)}</strong><span class="${c2}">${dd>0?'+':''}${fmt(dd,0)} (${pc>0?'+':''}${pc.toFixed(2)}%)</span><span class="chsub">${chLbl(k.t,tab,1)} · 고 ${chN(k.h)} 저 ${chN(k.l)}</span>`
-    :`<strong>${chF(k.c)}</strong><span class="${c2}">${dd>0?'+':''}${fmt(dd,0)} (${pc>0?'+':''}${pc.toFixed(2)}%)</span><span class="chsub">${{'1m':chMi()+'분','D':'일','W':'주','M':'월','Y':'년'}[tab]}봉 · ${chLbl(k.t,tab,1)}</span>`}
+    :`<strong>${chF(k.c)}</strong><span class="${c2}">${dd>0?'+':''}${fmt(dd,0)} (${pc>0?'+':''}${pc.toFixed(2)}%)</span><span class="chsub">${{'1m':chMi()+'분','D':'일봉','W':'주봉','M':'월봉','Y':'년봉'}[tab]} · ${chLbl(k.t,tab,1)}</span>`}
 function chPaintSimple(){const cv=CH.cv;if(!cv||!CH.a)return;const st=CHS.find(x=>x[0]===CH.stab)||CHS[0];let a=CH.a;if(st[3])a=a.slice(-st[3]);if(a.length<2)return;
   const box=cv.parentElement,W=box.clientWidth||340,H=box.clientHeight||300,dpr=Math.min(3,devicePixelRatio||1);
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px'}
