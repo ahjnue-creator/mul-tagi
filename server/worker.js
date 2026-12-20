@@ -6,6 +6,7 @@
 //     ACCESS_CODE  : 계산기에서 넣을 접속 코드 (직접 정한 아무 문자열)
 // - 미국 주식은 'NAS:SOXL'처럼 거래소코드:티커로 조회합니다 (NAS 나스닥, NYS 뉴욕, AMS 아멕스).
 // - /master?m=kospi|kosdaq|nas|nys|ams : 한국투자증권 종목정보파일(zip)을 그대로 전달합니다 (12시간 캐시).
+// - /holiday : 오늘부터 며칠 동안의 국내 개장일 여부
 // - /chart?code=005930&t=1m|D|W|M|Y : 봉 차트(시가·고가·저가·종가·거래량). 미국 종목은 원화로 바꿔서 보냅니다.
 // - 선택: ALLOWED_ORIGINS 변수에 허용할 사이트 주소를 쉼표로 넣을 수 있습니다.
 
@@ -385,6 +386,17 @@ export default {
         ctx.waitUntil(caches.default.put(key, r.clone()));
       }
       return new Response(r.body, { status: 200, headers: { 'Content-Type': 'application/zip', 'Cache-Control': 'no-store', ...h } });
+    }
+    if (url.pathname === '/holiday') {   // 국내 휴장일 (조회 전용)
+      try {
+        const key = 'https://kis-holiday.cache/' + ymd(kstNow());
+        const hit = await caches.default.match(key); if (hit) return json(await hit.json(), 200, h);
+        const b = await kisGet('/uapi/domestic-stock/v1/quotations/chk-holiday', 'CTCA0903R', { BASS_DT: ymd(kstNow()), CTX_AREA_NK: '', CTX_AREA_FK: '' }, await getToken(env, ctx), env);
+        const days = {}; for (const o of (b.output || [])) if (o && o.bass_dt) days[o.bass_dt] = o.opnd_yn === 'Y';
+        const body = { ok: true, days };
+        ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=43200' } })));
+        return json(body, 200, h);
+      } catch (e) { return json({ ok: false, error: '휴장일: ' + String(e.message || e) }, 502, h); }
     }
     if (url.pathname === '/chart') {
       const c = (url.searchParams.get('code') || '').trim().toUpperCase(), t = url.searchParams.get('t') || 'D';
