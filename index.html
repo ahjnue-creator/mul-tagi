@@ -937,22 +937,22 @@ function chAgg(a,mi){if(mi<=1)return a;const out=[];let cur=null;for(const k of 
   if(!cur||cur.t!==key){cur={t:key,o:k.o,h:k.h,l:k.l,c:k.c,v:k.v};out.push(cur)}else{cur.h=Math.max(cur.h,k.h);cur.l=Math.min(cur.l,k.l);cur.c=k.c;cur.v+=k.v}}return out}
 const MAS=[[5,'#2fa36b'],[20,'#e5484d'],[60,'#f08c1f'],[120,'#7c3aed']];
 // 일별 시세
-let dsN=10,dsCode='',dsBusy={};
+let dsN=7,dsCode='',dsBusy={};
 const dsAmt=(v,us)=>{if(!v)return'–';if(us)return v>=1e9?`$${(v/1e9).toFixed(1)}B`:v>=1e6?`$${(v/1e6).toFixed(1)}M`:`$${Math.round(v).toLocaleString()}`;return v>=1e12?`${(v/1e12).toFixed(1)}조원`:v>=1e8?`${Math.round(v/1e8).toLocaleString()}억원`:`${Math.round(v/1e4).toLocaleString()}만원`};
 async function dsLoad(code){const c=liveCfg();if(!c.on||!c.url||!c.key||dsBusy[code])return;const k='D:'+code;if(CH.data[k]&&Date.now()-CH.at[k]<600000)return;dsBusy[code]=1;
   try{const r=await fetch(`${c.url}/chart?code=${encodeURIComponent(code)}&t=D`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok&&Array.isArray(b.pts)){CH.data[k]=b;CH.at[k]=Date.now()}}catch(e){}
   dsBusy[code]=0;drawDaily();if(view==='ixd')drawIxDaily()}
 function dsR(r){if(r==null)return'<td>–</td>';const v=+r.toFixed(2);return`<td class="${v>0?'up':v<0?'dn':''}">${v>0?'+':''}${(v||0).toFixed(2)}%</td>`}
 function drawDaily(){const sec=$('dsSec');if(!sec)return;const code=resolveCode(($('code').value||'').trim().toUpperCase()),c=liveCfg();if(!code||!c.on){sec.hidden=true;return}sec.hidden=false;
-  if(code!==dsCode){dsCode=code;dsN=10}const d=CH.data['D:'+code];if(!d){sec.innerHTML='<div class="hd"><b>일별 시세</b></div><div class="em"><span class="sk" style="display:block;width:100%;height:180px;border-radius:14px"></span></div>';dsLoad(code);return}
+  if(code!==dsCode){dsCode=code;dsN=7}const d=CH.data['D:'+code];if(!d){sec.innerHTML='<div class="hd"><b>일별 시세</b></div><div class="em"><span class="sk" style="display:block;width:100%;height:180px;border-radius:14px"></span></div>';dsLoad(code);return}
   const us=code.includes(':'),a=d.pts.filter(p=>p&&p.c>0),rows=[];for(let i=a.length-1;i>=0&&rows.length<dsN;i--){const p=a[i],q=a[i-1],r=q?(p.c/q.c-1)*100:null;rows.push({t:String(p.t),c:p.c,r,v:p.v,a:p.a})}
   const px=v=>us?(+v).toFixed(2):fmt(v,0);
   const tb=rows.map(x=>`<tr><td>${+x.t.slice(4,6)}.${x.t.slice(6,8)}</td><td>${px(x.c)}</td>${dsR(x.r)}<td>${x.v?Math.round(x.v).toLocaleString():'–'}</td><td>${dsAmt(x.a,us)}</td></tr>`).join('');
   sec.innerHTML=`<div class="hd"><b>일별 시세</b><small>${a.length?`${+String(a[a.length-1].t).slice(4,6)}.${String(a[a.length-1].t).slice(6,8)} 기준`:''}</small></div><div class="tw"><table><thead><tr><th>날짜</th><th>종가${us?'($)':'(원)'}</th><th>등락률</th><th>거래량</th><th>거래대금</th></tr></thead><tbody>${tb}</tbody></table></div>${a.length>dsN?'<button type="button" class="more" id="dsMore">더 보기</button>':''}`;
   const m=$('dsMore');if(m)m.onclick=()=>{dsN+=30;drawDaily()}}
-let ixdN=10,ixdKey='';
+let ixdN=7,ixdKey='';
 function drawIxDaily(){const sec=$('ixDs');if(!sec)return;const c=liveCfg();if(!ixKey||!c.on){sec.hidden=true;return}sec.hidden=false;const code='IX:'+ixKey.toUpperCase();
-  if(code!==ixdKey){ixdKey=code;ixdN=10}const d=CH.data['D:'+code];if(!d){sec.innerHTML='<div class="hd"><b>일별 시세</b></div><div class="em"><span class="sk" style="display:block;width:100%;height:180px;border-radius:14px"></span></div>';return}
+  if(code!==ixdKey){ixdKey=code;ixdN=7}const d=CH.data['D:'+code];if(!d){sec.innerHTML='<div class="hd"><b>일별 시세</b></div><div class="em"><span class="sk" style="display:block;width:100%;height:180px;border-radius:14px"></span></div>';return}
   const a=d.pts.filter(p=>p&&p.c>0),rows=[];for(let i=a.length-1;i>=0&&rows.length<ixdN;i--){const p=a[i],q=a[i-1];rows.push({t:String(p.t),c:p.c,r:q?(p.c/q.c-1)*100:null,h:p.h,l:p.l})}
   const tb=rows.map(x=>`<tr><td>${+x.t.slice(4,6)}.${x.t.slice(6,8)}</td><td>${f2(x.c)}</td>${dsR(x.r)}<td>${x.h?f2(x.h):'–'}</td><td>${x.l?f2(x.l):'–'}</td></tr>`).join('');
   const lt=a.length?String(a[a.length-1].t):'';
