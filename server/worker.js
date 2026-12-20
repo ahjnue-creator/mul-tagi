@@ -284,6 +284,58 @@ async function idxChart(key, t, token, env) {
   }
   return [...rows.values()].sort((a, b) => a.t < b.t ? -1 : 1);
 }
+// ---------- 매매동향 (코스피·코스닥 시장 전체, 단위: 억원) ----------
+const FLOWM = { kospi: { iscd: '0001', mk: 'KSP', now: [['999', 'S001'], ['KSP', '0001'], ['0001', '0001']] }, kosdaq: { iscd: '1001', mk: 'KSQ', now: [['999', 'Q001'], ['KSQ', '1001'], ['1001', '1001'], ['999', 'K001']] } };
+const fpick = (r, who) => { for (const k of [`${who}_ntby_tr_pbmn`]) if (r[k] != null && r[k] !== '') return N(r[k]) / 100; for (const k in r) if (k.startsWith(who) && k.includes('ntby') && k.includes('pbmn')) return N(r[k]) / 100; return null; };
+async function flowDaily(m, token, env) {
+  const c = FLOWM[m], d = ymd(kstNow());
+  const b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-investor-daily-by-market', 'FHPTJ04040000', { FID_COND_MRKT_DIV_CODE: 'U', FID_INPUT_ISCD: c.iscd, FID_INPUT_DATE_1: d, FID_INPUT_ISCD_1: c.mk, FID_INPUT_DATE_2: d, FID_INPUT_ISCD_2: c.iscd }, token, env);
+  const out = Array.isArray(b.output) ? b.output : Array.isArray(b.output1) ? b.output1 : Array.isArray(b.output2) ? b.output2 : [];
+  return out.filter(r => r && r.stck_bsop_date && fpick(r, 'frgn') != null).map(r => ({ d: r.stck_bsop_date, f: fpick(r, 'frgn'), o: fpick(r, 'orgn'), p: fpick(r, 'prsn') })).sort((a, b) => a.d < b.d ? -1 : 1).slice(-60);
+}
+async function flowNow(m, token, env) {
+  let lastErr = '';
+  for (const [a, b2] of FLOWM[m].now) {
+    try {
+      const b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market', 'FHPTJ04030000', { FID_INPUT_ISCD: a, FID_INPUT_ISCD_2: b2 }, token, env);
+      const o = Array.isArray(b.output) ? b.output[0] : b.output || (Array.isArray(b.output1) ? b.output1[0] : b.output1) || {};
+      const f = fpick(o, 'frgn'), g = fpick(o, 'orgn'), p = fpick(o, 'prsn');
+      if (f != null && (f || g || p)) return { t: Date.now(), f, o: g, p };
+    } catch (e) { lastErr = String(e.message || e); }
+    await sleep(60);
+  }
+  if (lastErr) throw new Error(lastErr);
+  return null;
+}
+async function flow(m, token, env, ctx) {
+  const key = `https://kis-flow.cache/v1/${m}`;
+  const hit = await caches.default.match(key);
+  if (hit) return hit.json();
+  let daily = [], now = null, err = '';
+  try { daily = await flowDaily(m, token, env); } catch (e) { err = '일별: ' + String(e.message || e); }
+  await sleep(60);
+  try { now = await flowNow(m, token, env); } catch (e) { err += (err ? ' / ' : '') + '장중: ' + String(e.message || e); }
+  let samples = [];
+  if (env.FLOW) { try { samples = JSON.parse(await env.FLOW.get(`flow:${ymd(kstNow())}:${m}`) || '[]'); } catch (e) {} }
+  const body = { ok: true, t: Date.now(), daily, now, samples, err };
+  ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=30' } })));
+  return body;
+}
+// (선택) Cloudflare KV를 FLOW 이름으로 연결하면 장중 5분마다 매매동향을 기록해 하루 흐름을 빈틈없이 보여 줌
+async function sampleFlow(env, ctx) {
+  if (!env.FLOW || !env.APP_KEY) return;
+  const k = kstNow(), hm = k.toISOString().slice(11, 16), wd = k.getUTCDay();
+  if (wd === 0 || wd === 6 || hm < '09:00' || hm > '15:45') return;
+  const token = await getToken(env, ctx);
+  for (const m of ['kospi', 'kosdaq']) {
+    try {
+      const n = await flowNow(m, token, env); if (!n) continue;
+      const key = `flow:${ymd(k)}:${m}`, arr = JSON.parse(await env.FLOW.get(key) || '[]');
+      arr.push(n); await env.FLOW.put(key, JSON.stringify(arr.slice(-200)), { expirationTtl: 3 * 86400 });
+    } catch (e) {}
+    await sleep(100);
+  }
+}
 async function indices(token, env, ctx) {
   const key = 'https://kis-index.cache/v1';
   const hit = await caches.default.match(key);
@@ -305,6 +357,7 @@ async function withRetry(fn) {
 }
 
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(sampleFlow(env, ctx)); },
   async fetch(req, env, ctx) {
     const origin = req.headers.get('Origin') || '';
     const h = cors(origin, env);
@@ -337,6 +390,12 @@ export default {
       if (!['1m', 'D', 'W', 'M', 'Y'].includes(t)) return json({ ok: false, error: '차트 종류가 잘못됐어요' }, 400, h);
       try { return json(await chart(c, t, await getToken(env, ctx), env, ctx), 200, h); }
       catch (e) { return json({ ok: false, error: '차트: ' + String(e.message || e) }, 502, h); }
+    }
+    if (url.pathname === '/flow') {
+      const m = url.searchParams.get('m');
+      if (!FLOWM[m]) return json({ ok: false, error: '시장 구분이 잘못됐어요' }, 400, h);
+      try { return json(await flow(m, await getToken(env, ctx), env, ctx), 200, h); }
+      catch (e) { return json({ ok: false, error: '매매동향: ' + String(e.message || e) }, 502, h); }
     }
     if (url.pathname === '/index') {
       try { return json(await indices(await getToken(env, ctx), env, ctx), 200, h); }
