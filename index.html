@@ -107,7 +107,7 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
     <div><label for="tax">매도 세금 (%)</label><input id="tax" inputmode="decimal" placeholder="0.20"></div>
   </div><p class="hint" style="margin:0 0 8px">기본값은 예시예요. 쓰는 증권사와 시장에 맞게 고쳐 주세요.</p></div></div>
   <div class="opt"><div><b>소수점 수량</b><small>목표 평단 역산을 소수점 단위로</small></div><label class="sw"><input type="checkbox" id="fracOn" aria-label="소수점 수량"><span></span></label></div>
-  <div class="opt"><div><b>실시간 시세</b><small>한국투자증권 중계 서버에서 현재가 받기</small></div><label class="sw"><input type="checkbox" id="liveOn" aria-label="실시간 시세"><span></span></label></div>
+  <div class="opt"><div><b>실시간 시세<button type="button" class="gdb" id="gdOpen" aria-label="시세 서버 만드는 방법"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></button></b><small>한국투자증권 중계 서버에서 현재가 받기</small></div><label class="sw"><input type="checkbox" id="liveOn" aria-label="실시간 시세"><span></span></label></div>
   <div class="fees" id="liveSet"><div><div class="g2" style="grid-template-columns:minmax(0,1fr);padding-top:4px">
     <div><label for="liveUrl">중계 서버 주소</label><input id="liveUrl" placeholder="https://….workers.dev" autocomplete="off" inputmode="url" style="text-align:left"></div>
     <div><label for="liveKey">접속 코드</label><input id="liveKey" type="password" autocomplete="off" style="text-align:left"></div>
@@ -364,6 +364,18 @@ html.mono .dsS .up,html.mono .dsS .dn{color:var(--ink)!important}
 .skfade{animation:skf .35s ease-out}@keyframes skf{from{opacity:0}to{opacity:1}}
 #tbar{position:fixed;left:0;right:0;top:0;z-index:7;padding-top:env(safe-area-inset-top);height:44px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:var(--ink);opacity:0;pointer-events:none;transition:opacity .2s;background:color-mix(in srgb,var(--gbg,var(--bg)) 80%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border-bottom:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}
 #tbar.on{opacity:1}#cbar{position:fixed;left:0;right:0;top:0;z-index:7;height:calc(env(safe-area-inset-top) + 44px);opacity:0;pointer-events:none;transition:opacity .2s;background:color-mix(in srgb,var(--gbg,var(--bg)) 80%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border-bottom:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}#cbar.on{opacity:1}@media (max-width:719px){#vCalc>.chips{position:sticky;top:calc(env(safe-area-inset-top) + 5px);z-index:8}}.chips.sm{padding:3px}.chips.sm .chip{min-height:26px;height:26px;padding:0 10px;font-size:13px}.chips.sm .chgl{top:3px;height:26px}#tbar.hasac{justify-content:flex-start;gap:10px;padding-left:max(20px,calc((100vw - 560px)/2 + 20px));padding-right:16px}#tbT{flex:none}#tbAc{display:flex;min-width:0;overflow-x:auto;scrollbar-width:none}#tbAc::-webkit-scrollbar{display:none}#tbar.on #tbAc{pointer-events:auto}.tbl{display:flex;gap:2px;padding:3px;border-radius:99px;background:color-mix(in srgb,var(--card) 60%,transparent);border:1px solid color-mix(in srgb,var(--card) 75%,transparent)}.tbp{flex:none;width:auto;min-height:26px;height:26px;padding:0 10px;border-radius:99px;background:transparent;color:var(--mute);font-size:13px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;box-shadow:none}.tbp:active{transform:none}.tbp.on{background:var(--blue);color:#fff}html.mono .tbp.on{background:var(--ink);color:var(--card)}
+.gdb{display:inline-grid;place-items:center;width:28px!important;height:28px;min-height:0!important;padding:0;margin:-4px 0 -4px 4px;vertical-align:middle;border-radius:8px;background:transparent;color:var(--mute)}.gdb:active{background:var(--fill)}
+#gd{position:fixed;inset:0;z-index:45;background:var(--gbg,var(--bg));overflow-y:auto;-webkit-overflow-scrolling:touch;animation:gdIn .32s cubic-bezier(.2,.9,.3,1)}#gd[hidden]{display:none}@keyframes gdIn{from{transform:translateY(40px);opacity:0}}
+.gdw{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+.gdtop{display:flex;justify-content:space-between;align-items:center;padding:8px 4px 10px}.gdtop b{font-size:22px}.gdtop button{width:36px!important;height:36px;min-height:0;padding:0;border-radius:50%;background:var(--fill);color:var(--sub);font-size:15px}
+.gdl{font-size:14px;color:var(--sub);line-height:1.6;margin:2px 4px 14px}.gdf{font-size:13px;color:var(--mute);margin-top:16px}
+.gdc{display:flex;gap:12px;background:var(--card);border-radius:20px;padding:18px 16px;margin-top:10px}.gdc>div{min-width:0;flex:1}.gdc>div>b{font-size:16px}
+.gdn{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-size:13px;font-weight:700}html.mono .gdn{color:var(--card)}
+.gdc ol{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.65;color:var(--sub)}.gdc li{margin-top:4px}.gdc li b{color:var(--ink);font-weight:600}.gdc a{color:var(--blue);font-weight:600}
+.gdc code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--fill);padding:1px 6px;border-radius:6px;color:var(--ink);word-break:break-all}
+.gdw2{margin-top:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--up) 9%,transparent);color:var(--up);font-size:13px;line-height:1.5;font-weight:600}
+.gdcp{width:100%;margin-top:12px;min-height:44px;border-radius:12px;background:var(--blue2);color:var(--blue);font-size:15px;font-weight:700}
+.gdk{margin:10px 0 2px;border-radius:12px;background:var(--fill);padding:4px 12px}.gdk div{display:flex;flex-direction:column;gap:2px;padding:8px 0}.gdk div+div{border-top:1px solid var(--line)}.gdk code{align-self:flex-start;background:var(--card)}.gdk span{font-size:13px;color:var(--mute)}
 html.mono{--blue:var(--ink);--blue2:var(--fill);--up:var(--ink);--dn:var(--sub)}html.mono .addbig,html.mono .copy.pri,html.mono .acrow button.on,html.mono .acg button.on,html.mono .acsh .ok,html.mono .lkf .pri2{color:var(--card)!important}html.mono .chpro[aria-checked="true"] i{color:var(--card)}html.mono .msw input:checked+i::after,html.mono .sw input:checked+span::after{background:var(--card)}html.tbac #hList .acwrap{opacity:0;pointer-events:none}
 .hhead>div:first-child{transform-origin:left center;will-change:transform,opacity}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);z-index:9;width:34px;height:34px;margin-left:-17px;border-radius:50%;display:grid;place-items:center;opacity:0;pointer-events:none;background:color-mix(in srgb,var(--card) 85%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 3px 12px rgba(0,0,0,.12)}
@@ -425,6 +437,29 @@ select{width:100%;font:600 16px Pretendard,-apple-system,sans-serif;padding:13px
     <button type="button" class="fg" id="lkTour" hidden>둘러보기</button>
   </div>
   <div class="lkf" id="lkForgot" hidden></div>
+</div></div>
+<div id="gd" hidden role="dialog" aria-modal="true" aria-labelledby="gdT"><div class="gdw">
+<div class="gdtop"><b id="gdT">내 시세 서버 만들기</b><button type="button" id="gdX" aria-label="닫기">✕</button></div>
+<p class="gdl">실시간 시세는 각자 한국투자증권 API 키와 무료 Cloudflare 서버로 받아요. 처음 한 번만 하면 되고, 20~30분쯤 걸려요.</p>
+<div class="gdc"><span class="gdn">1</span><div><b>한국투자증권 API 키 받기</b>
+<ol><li>한국투자증권 계좌가 없으면 앱에서 비대면으로 만들어요.</li>
+<li>한국투자증권 홈페이지나 앱에서 <b>서비스신청 → Open API → KIS Developers 서비스 신청</b>으로 들어가요. <a href="https://apiportal.koreainvestment.com" target="_blank" rel="noopener">KIS Developers</a> 오른쪽 위 ‘API신청’으로도 갈 수 있어요.</li>
+<li>본인 인증 후 <b>실전투자 계좌</b>를 골라 신청하면 <b>앱키(APP KEY)</b>와 <b>앱시크릿(APP SECRET)</b>이 나와요.</li></ol>
+<div class="gdw2">앱시크릿은 비밀번호와 같아요. 다시 보기 어려우니 바로 메모해 두고, 누구에게도 보여 주지 마세요.</div></div></div>
+<div class="gdc"><span class="gdn">2</span><div><b>Cloudflare에 서버 만들기</b>
+<ol><li><a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">Cloudflare</a>에 무료로 가입해요.</li>
+<li>왼쪽 메뉴 <b>Workers &amp; Pages → 만들기(Create) → Worker 만들기</b>를 누르고, 이름을 정해 <b>배포(Deploy)</b>해요. 예: <code>my-quote</code></li>
+<li><b>코드 편집(Edit code)</b>을 눌러 원래 코드를 모두 지우고, 아래 버튼으로 복사한 서버 코드를 붙여 넣은 뒤 <b>배포</b>해요.</li></ol>
+<button type="button" class="gdcp" id="gdCopy">서버 코드 복사</button></div></div>
+<div class="gdc"><span class="gdn">3</span><div><b>키 넣기</b>
+<ol><li>만든 Worker의 <b>설정(Settings) → 변수 및 비밀(Variables and Secrets) → 추가</b>로 아래 3개를 <b>비밀(Secret)</b> 종류로 넣어요.</li></ol>
+<div class="gdk"><div><code>APP_KEY</code><span>1단계의 앱키</span></div><div><code>APP_SECRET</code><span>1단계의 앱시크릿</span></div><div><code>ACCESS_CODE</code><span>내가 정하는 접속 코드 (영문·숫자로 길게)</span></div></div>
+<ol start="2"><li>저장한 뒤 한 번 더 <b>배포</b>해요.</li></ol></div></div>
+<div class="gdc"><span class="gdn">4</span><div><b>앱에 연결하기</b>
+<ol><li>Worker 화면 위쪽의 주소를 복사해요. 예: <code>https://my-quote.이름.workers.dev</code></li>
+<li>이 앱의 설정에서 <b>중계 서버 주소</b>에 그 주소를, <b>접속 코드</b>에 3단계에서 정한 코드를 넣어요.</li>
+<li><b>실시간 시세</b>를 켜고 <b>연결 확인</b>을 눌러 ‘연결됨’이 나오면 끝이에요.</li></ol></div></div>
+<p class="gdl gdf">서버는 시세 조회만 해요. 주문이나 잔고 조회 기능은 없어서 계좌에는 손대지 않아요. Cloudflare 무료 사용량 안에서는 비용이 들지 않아요.</p>
 </div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="tMsg"></span><button type="button" id="tUndo" hidden>되돌리기</button></div>
 
@@ -500,6 +535,9 @@ function load(){
 }
 
 let tt,undoFn;
+$('gdOpen').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();$('gd').hidden=false;$('gd').scrollTop=0;document.body.style.overflow='hidden'});
+$('gdX').addEventListener('click',()=>{$('gd').hidden=true;document.body.style.overflow=''});
+$('gdCopy').addEventListener('click',async()=>{const b=$('gdCopy');try{const t=await (await fetch('server/worker.js',{cache:'no-cache'})).text();if(!t.includes('export default'))throw 0;await navigator.clipboard.writeText(t);b.textContent='복사했어요 ✓';setTimeout(()=>b.textContent='서버 코드 복사',2000)}catch(_){toast('복사하지 못했어요. 잠시 후 다시 눌러 주세요')}});
 function toast(msg,undo){$('tMsg').textContent=msg;undoFn=undo;$('tUndo').hidden=!undo;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),undo?4000:2200)}
 $('tUndo').addEventListener('click',()=>{undoFn&&undoFn();undoFn=null;$('toast').classList.remove('show')});
 
