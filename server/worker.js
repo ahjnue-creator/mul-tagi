@@ -160,7 +160,7 @@ async function krPeriod(code, t, token, env) {
     const out = (b.output2 || []).filter(o => o && o.stck_bsop_date && N(o.stck_clpr));
     if (!out.length) break;
     let min = '99999999';
-    for (const o of out) { rows.set(o.stck_bsop_date, { t: o.stck_bsop_date, o: N(o.stck_oprc), h: N(o.stck_hgpr), l: N(o.stck_lwpr), c: N(o.stck_clpr), v: N(o.acml_vol) }); if (o.stck_bsop_date < min) min = o.stck_bsop_date; }
+    for (const o of out) { rows.set(o.stck_bsop_date, { t: o.stck_bsop_date, o: N(o.stck_oprc), h: N(o.stck_hgpr), l: N(o.stck_lwpr), c: N(o.stck_clpr), v: N(o.acml_vol), a: N(o.acml_tr_pbmn) }); if (o.stck_bsop_date < min) min = o.stck_bsop_date; }
     if (out.length < 90) break;
     const d = new Date(Date.UTC(+min.slice(0, 4), +min.slice(4, 6) - 1, +min.slice(6, 8)) - 86400e3); end = ymd(d);
     await sleep(60);
@@ -189,7 +189,7 @@ async function usPeriod(excd, sym, t, token, env) {
     const out = (b.output2 || []).filter(o => o && o.xymd && N(o.clos));
     if (!out.length) break;
     let min = '99999999';
-    for (const o of out) { rows.set(o.xymd, { t: o.xymd, o: N(o.open), h: N(o.high), l: N(o.low), c: N(o.clos), v: N(o.tvol) }); if (o.xymd < min) min = o.xymd; }
+    for (const o of out) { rows.set(o.xymd, { t: o.xymd, o: N(o.open), h: N(o.high), l: N(o.low), c: N(o.clos), v: N(o.tvol), a: N(o.tamt) }); if (o.xymd < min) min = o.xymd; }
     if (out.length < 90) break;
     const d = new Date(Date.UTC(+min.slice(0, 4), +min.slice(4, 6) - 1, +min.slice(6, 8)) - 86400e3); bymd = ymd(d);
     await sleep(60);
