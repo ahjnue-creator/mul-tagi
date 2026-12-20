@@ -712,12 +712,12 @@ function ixNum(k,p){const o=ixPrev[k];ixPrev[k]=p;const ns=f2(p);if(o==null||o==
 const FL={},FLC={p:['개인','#f59e0b','#c4c9cf'],f:['외국인','#8b5cf6','#191f28'],o:['기관','#14b8a6','#8b95a1']};let flTab='T',flBusy=false,flX=null;
 const kstD=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10).replace(/-/g,''),kstHM=t=>new Date(t+9*3600e3).toISOString().slice(11,16);
 function flLocal(m){try{return JSON.parse(localStorage.getItem('mulTagi.flow:'+kstD()+':'+m)||'[]')}catch(e){return[]}}
-function flSave(m,n){if(!n)return;const hm=kstHM(n.t);if(hm<'09:00'||hm>'15:45'||kstHM(Date.now()).slice(0,2)<'09')return;const a=flLocal(m).filter(x=>kstHM(x.t)!==hm);a.push(n);try{localStorage.setItem('mulTagi.flow:'+kstD()+':'+m,JSON.stringify(a.slice(-400)));for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('mulTagi.flow:')&&!k.includes(kstD())){localStorage.removeItem(k);i--}}}catch(e){}}
+function flSave(m,n){if(!n)return;const hm=kstHM(n.t),wd=new Date(Date.now()+9*3600e3).getUTCDay();if(wd===0||wd===6||hm<'09:00'||hm>'15:45')return;const a=flLocal(m).filter(x=>kstHM(x.t)!==hm);a.push(n);try{localStorage.setItem('mulTagi.flow:'+kstD()+':'+m,JSON.stringify(a.slice(-400)));for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('mulTagi.flow:')&&!k.includes(kstD())){localStorage.removeItem(k);i--}}}catch(e){}}
 async function loadFlow(m){const c=liveCfg();if(!c.on||!c.url||!c.key||flBusy)return;flBusy=true;
   try{const r=await fetch(`${c.url}/flow?m=${m}`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok){FL[m]=b;const today=kstD();if(b.now&&new Date(b.t+9*3600e3).toISOString().slice(0,10).replace(/-/g,'')===today)flSave(m,b.now)}else FL[m]={err:b.error}}catch(e){FL[m]={...(FL[m]||{}),err:'중계 서버에 연결하지 못했어요'}}
   flBusy=false;if(view==='ixd'&&ixKey===m)renderFlow()}
 function flSeries(m){const F=FL[m]||{},fm=v=>(v>0?'+':v<0?'-':'')+Math.round(Math.abs(v)).toLocaleString()+'억';
-  if(flTab==='T'){const td=kstD(),map=new Map();[...(F.samples||[]),...flLocal(m)].forEach(x=>{if(x&&x.t&&new Date(x.t+9*3600e3).toISOString().slice(0,10).replace(/-/g,'')===td)map.set(kstHM(x.t),x)});
+  if(flTab==='T'){const td=kstD(),map=new Map(),k0=new Date(Date.now()+9*3600e3),wd0=k0.getUTCDay();(wd0===0||wd0===6?[]:[...(F.samples||[]),...flLocal(m)]).forEach(x=>{if(x&&x.t&&new Date(x.t+9*3600e3).toISOString().slice(0,10).replace(/-/g,'')===td)map.set(kstHM(x.t),x)});
     const pts=[...map.entries()].sort((a,b)=>a[0]<b[0]?-1:1).map(([hm,x])=>({x:hm,c:{p:x.p,f:x.f,o:x.o}}));
     const k=new Date(Date.now()+9*3600e3),wd=k.getUTCDay(),hmN=kstHM(Date.now()),open=wd>0&&wd<6&&hmN>='09:00';
     if(!pts.length&&F.now&&open){const hm=kstHM(F.now.t);pts.push({x:hm,c:{p:F.now.p,f:F.now.f,o:F.now.o}})}
@@ -742,7 +742,7 @@ function renderFlow(){const sec=$('ixFlow'),m=ixKey;const on=m==='kospi'||m==='k
   const sel=flX!=null&&flX<N?flX:N-1;if(flX!=null&&flX<N)g+=`<line x1="${X(sel).toFixed(1)}" x2="${X(sel).toFixed(1)}" y1="${top}" y2="${top+h}" stroke="var(--ink)" stroke-width="1" opacity=".35"/>`;
   const p=P[sel],dl=x=>S2.time?x:`${+x.slice(4,6)}.${+x.slice(6,8)}`;
   const lg=['f','o','p'].map(k=>`<div><i style="background:${col(k)}"></i>${FLC[k][0]} <b class="${p.c[k]>0?'up':p.c[k]<0?'dn':''}">${S2.fm(p.c[k])}</b></div>`).join('');
-  const nt=S2.time?(sel===N-1?`09:00 ~ ${p.x} 누적 · 장중 잠정치`:`09:00 ~ ${p.x} 누적 · 이 구간 외국인 ${S2.fm(p.d.f)} 기관 ${S2.fm(p.d.o)}`)+(F.samples?.length?'':' · 앱을 열어 둔 동안 기록돼요'):(sel===N-1?`${dl(P[0].x)} ~ ${dl(p.x)} 누적`:`${dl(P[0].x)} ~ ${dl(p.x)} 누적 · 그날 외국인 ${S2.fm(p.d.f)} 기관 ${S2.fm(p.d.o)}`);
+  const nt=S2.time?(sel===N-1?`09:00 ~ ${p.x} 누적 · 장중 잠정치`:`09:00 ~ ${p.x} 누적 · 이 구간 외국인 ${S2.fm(p.d.f)} 기관 ${S2.fm(p.d.o)}`)+'':(sel===N-1?`${dl(P[0].x)} ~ ${dl(p.x)} 누적`:`${dl(P[0].x)} ~ ${dl(p.x)} 누적 · 그날 외국인 ${S2.fm(p.d.f)} 기관 ${S2.fm(p.d.o)}`);
   sec.innerHTML=`<div class="hd"><b>매매동향</b><div class="tabs">${tabs}</div></div><div class="lg">${lg}</div><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" id="flSv">${g}</svg><div class="nt">${nt}${F.err?` · ${esc(F.err)}`:''}</div>`;
   const sv=$('flSv'),pick=e=>{const r=sv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;let bi=0,bd=1e9;P.forEach((_,i)=>{const d=Math.abs(X(i)-x);if(d<bd){bd=d;bi=i}});if(bi!==flX){flX=bi;renderFlow()}};
   sv.addEventListener('pointerdown',pick);sv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')pick(e)});}
