@@ -31,7 +31,8 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script>['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));document.documentElement.classList.add('glass');try{if(localStorage.getItem('mulTagi.lock'))document.documentElement.classList.add('locked')}catch(e){}</script>
+<script>try{const t=JSON.parse(localStorage.getItem('mulTagi.v2')||'{}').opt?.themeSel;if(t)document.documentElement.classList.add('th-'+t)}catch(e){}
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));document.documentElement.classList.add('glass');try{if(localStorage.getItem('mulTagi.lock'))document.documentElement.classList.add('locked')}catch(e){}</script>
 </head>
 <body>
 <div id="cbar" aria-hidden="true"></div><div id="tbar"><span id="tbT" aria-hidden="true">내 종목</span><div id="tbAc"></div></div><div id="ptr" aria-hidden="true"><i></i></div>
@@ -94,6 +95,7 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 <div class="top" hidden><button class="copy back" id="setBack" type="button">‹ 내 종목</button></div>
 <div class="hhead" style="padding-top:12px"><h1>설정</h1></div>
 <section>
+  <div class="opt"><div><b>테마</b><small>앱 배경과 유리 카드 색</small></div><select id="themeSel" style="width:auto;min-width:120px"><option value="">포그 실버</option><option value="navy">딥 네이비</option></select></div>
   <div class="opt"><div><b>수수료·세금 반영</b><small>매수·매도 수수료와 매도 세금</small></div><label class="sw"><input type="checkbox" id="feeOn" aria-label="수수료·세금 반영"><span></span></label></div>
   <div class="fees" id="fees"><div><div class="g2">
     <div><label for="fee">수수료 (%)</label><input id="fee" inputmode="decimal" placeholder="0.015"></div>
@@ -303,6 +305,13 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 </style>
 <style>
 html,body{touch-action:pan-x pan-y}
+html.th-navy{color-scheme:dark;--gbg:#0f1b2d;--bg:#0f1b2d;--card:#1b2b45;--ink:#f2f4f6;--sub:#c0cad6;--mute:#8a99ad;--line:rgba(255,255,255,.09);--fill:rgba(255,255,255,.08);--blue2:#1b2a44;background:#0f1b2d}
+html.th-navy.glass .sum,html.th-navy.glass .gcard,html.th-navy.glass section,html.th-navy.glass #hList .empty,html.th-navy #vIdx .ixc{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.35)!important}
+html.th-navy #tabb,html.th-navy .actabs,html.th-navy .fab{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.4)}
+html.th-navy #tabb .tgl{background:rgba(100,160,255,.28)}html.th-navy #tabb button.on{color:#9ec5ff}
+html.th-navy #tbar{background:rgba(15,27,45,.78);border-bottom-color:rgba(255,255,255,.08)}
+html.th-navy.glass,html.th-navy{--gbg:#0f1b2d!important}html.th-navy.glass body,html.th-navy.glass .lock{background:#0f1b2d!important}html.th-navy.glass.mono,html.th-navy.mono{--gbg:#121418!important}html.th-navy.mono body{background:#121418!important}
+html.th-navy .lock,html.th-navy body{background:var(--gbg)}
 #tabb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:9;display:flex;gap:2px;padding:5px;border-radius:30px;background:color-mix(in srgb,var(--card) 55%,transparent);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid color-mix(in srgb,var(--card) 80%,transparent);box-shadow:0 8px 28px rgba(0,0,0,.12),inset 0 1px 0 color-mix(in srgb,#fff 55%,transparent);transition:opacity .2s,transform .25s}
 #tabb.off{opacity:0;pointer-events:none;transform:translate(-50%,20px)}
 #tabb button{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:84px;height:52px;min-height:0;padding:0;border-radius:24px;background:transparent;color:var(--mute);font-size:11px;font-weight:700;transition:color .25s,width .35s cubic-bezier(.3,1.2,.5,1),height .35s cubic-bezier(.3,1.2,.5,1)}
@@ -425,7 +434,7 @@ select{width:100%;font:600 16px Pretendard,-apple-system,sans-serif;padding:13px
 {
 const $=id=>document.getElementById(id);
 const K1='mulTagi.v1',K2='mulTagi.v2';let TOUR=false;
-const PF=['acct','name','code','avg','qty','usdAvg','fx','tgt','tp'],OF=['fee','tax','liveUrl','liveKey'],C=['feeOn','fracOn','liveOn','stealthOn'];
+const PF=['acct','name','code','avg','qty','usdAvg','fx','tgt','tp'],OF=['fee','tax','liveUrl','liveKey','themeSel'],C=['feeOn','fracOn','liveOn','stealthOn'];
 const M=new Set(['avg','qty','usdAvg','fx','tgt','tp']);
 const num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:0};
 const fmt=(n,d)=>n.toLocaleString('ko-KR',{maximumFractionDigits:d??(Math.abs(n)<100?2:0)});
@@ -443,7 +452,8 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 
 const fieldsNow=()=>{const d={buys:buys.map(b=>({...b}))};PF.forEach(i=>d[i]=$(i).value);return d};
 const optNow=()=>{const o={};OF.forEach(i=>o[i]=$(i).value);C.forEach(i=>o[i]=$(i).checked);return o};
-function applyOpt(o){OF.forEach(i=>$(i).value=o[i]??'');C.forEach(i=>$(i).checked=!!o[i])}
+function applyTheme(){const t=$('themeSel').value,h=document.documentElement;h.classList.toggle('th-navy',t==='navy');document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=t==='navy'?'#0f1b2d':m.media.includes('dark')?'#16181b':'#e3e6ea')}
+function applyOpt(o){OF.forEach(i=>$(i).value=o[i]??'');C.forEach(i=>$(i).checked=!!o[i]);applyTheme()}
 function applyStock(d){PF.forEach(i=>$(i).value=M.has(i)?group(d[i]??''):(d[i]??''));buys=d.buys?.length?d.buys.map(b=>({...b})):[{p:'',q:''}];drawRows();calc();acOpen=false;drawAcct()}
 const BKP='STOCKCAL1:';
 const b64e=t=>{const u=new TextEncoder().encode(t);let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(b)};
@@ -768,6 +778,7 @@ async function fetchIxD(k){const c=liveCfg();if(!c.on)return;try{const r=await f
 function popGen(c,h,done){const y=scrollY;if(!c.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;window.animUntil=Date.now()+600;c.classList.add('pushing');c.scrollTop=y;h.hidden=false;window.scrollTo(0,0);
   const o={duration:380,easing:'cubic-bezier(.2,.9,.25,1)'};const a=c.animate([{transform:'none'},{transform:'translateX(100%)'}],{...o,fill:'forwards'});h.animate([{transform:'translateX(-28%)',filter:'brightness(.9)'},{transform:'none',filter:'none'}],o);
   a.onfinish=()=>{c.hidden=true;c.classList.remove('pushing');a.cancel();done&&done()};return true}
+$('themeSel').addEventListener('change',()=>{applyTheme();S.opt=optNow();persist();renderIdx();renderFlow();if(CH.cv)chPaint();window.syncTab?.()});
 $('ixBody').addEventListener('click',e=>{const c=e.target.closest('[data-ix]');if(c)openIdx(c.dataset.ix,c)});
 $('ixBack').addEventListener('click',()=>history.back());
 $('ixMono').addEventListener('change',()=>{$('stealthOn').checked=$('ixMono').checked;$('monoSw').checked=$('ixMono').checked;S.opt=optNow();persist();renderHome();renderIdx();renderFlow();if(CH.cv)chPaint()});
