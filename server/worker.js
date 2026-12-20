@@ -239,18 +239,20 @@ async function oneIndex([key, name, kind, iscd], token, env) {
       const c = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-index-price', 'FHPUP02100000', { FID_COND_MRKT_DIV_CODE: 'U', FID_INPUT_ISCD: iscd }, token, env);
       const o = c.output || {};
       await sleep(60);
-      let spark = [];
+      let spark = [], sd = [];
       try {
         const d = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-daily-indexchartprice', 'FHKUP03500100', { FID_COND_MRKT_DIV_CODE: 'U', FID_INPUT_ISCD: iscd, FID_INPUT_DATE_1: start, FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: 'D' }, token, env);
-        spark = (d.output2 || []).filter(r => r && r.stck_bsop_date && N(r.bstp_nmix_prpr)).sort((a, b) => a.stck_bsop_date < b.stck_bsop_date ? -1 : 1).map(r => N(r.bstp_nmix_prpr));
+        const rs = (d.output2 || []).filter(r => r && r.stck_bsop_date && N(r.bstp_nmix_prpr)).sort((a, b) => a.stck_bsop_date < b.stck_bsop_date ? -1 : 1);
+        spark = rs.map(r => N(r.bstp_nmix_prpr)); sd = rs.map(r => r.stck_bsop_date);
       } catch (e) {}
-      return { key, name, price: N(o.bstp_nmix_prpr), diff: sgn(N(o.bstp_nmix_prdy_vrss), o.prdy_vrss_sign), rate: sgn(N(o.bstp_nmix_prdy_ctrt), o.prdy_vrss_sign), spark };
+      return { key, name, price: N(o.bstp_nmix_prpr), diff: sgn(N(o.bstp_nmix_prdy_vrss), o.prdy_vrss_sign), rate: sgn(N(o.bstp_nmix_prdy_ctrt), o.prdy_vrss_sign), spark, sd };
     }
     const b = await kisGet('/uapi/overseas-price/v1/quotations/inquire-daily-chartprice', 'FHKST03030100', { FID_COND_MRKT_DIV_CODE: kind, FID_INPUT_ISCD: iscd, FID_INPUT_DATE_1: start, FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: 'D' }, token, env);
     const o = b.output1 || {};
-    const spark = (b.output2 || []).filter(r => r && r.stck_bsop_date && N(r.ovrs_nmix_prpr)).sort((a, b) => a.stck_bsop_date < b.stck_bsop_date ? -1 : 1).map(r => N(r.ovrs_nmix_prpr));
+    const rs = (b.output2 || []).filter(r => r && r.stck_bsop_date && N(r.ovrs_nmix_prpr)).sort((a, b) => a.stck_bsop_date < b.stck_bsop_date ? -1 : 1);
+    const spark = rs.map(r => N(r.ovrs_nmix_prpr)), sd = rs.map(r => r.stck_bsop_date);
     const price = N(o.ovrs_nmix_prpr) || spark[spark.length - 1] || 0;
-    return { key, name, price, diff: sgn(N(o.ovrs_nmix_prdy_vrss), o.prdy_vrss_sign), rate: sgn(N(o.prdy_ctrt), o.prdy_vrss_sign), spark };
+    return { key, name, price, diff: sgn(N(o.ovrs_nmix_prdy_vrss), o.prdy_vrss_sign), rate: sgn(N(o.prdy_ctrt), o.prdy_vrss_sign), spark, sd };
   } catch (e) { return { key, name, error: String(e.message || e) }; }
 }
 const IXMAP = Object.fromEntries(IDX.map(d => [d[0], d]));
