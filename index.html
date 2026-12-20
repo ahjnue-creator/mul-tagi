@@ -42,7 +42,7 @@ button:active{transform:scale(.97)}button:focus-visible{outline:2px solid var(--
 <button type="button" data-tab="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>설정</span></button></nav>
 <main>
 <div id="vIdx" hidden><div class="hhead"><div><h1>주요지수</h1></div><label class="msw" title="무채색으로 보기"><input type="checkbox" id="ixMono" role="switch" aria-label="무채색으로 보기"><i></i></label></div><div id="ixBody"></div></div>
-<div id="vIxD" hidden><div class="ixtop"><button type="button" class="ixbk" id="ixBack">‹ 주요지수</button></div><section class="ixhd" id="ixHd"></section><div id="ixChartSlot"></div><section id="ixFlow" hidden></section><section id="ixMini"></section></div>
+<div id="vIxD" hidden><div class="ixtop"><button type="button" class="ixbk" id="ixBack">‹ 주요지수</button></div><section class="ixhd" id="ixHd"></section><div id="ixChartSlot"></div><section id="ixFlow" hidden></section><section id="ixMini"></section><section id="ixDs" class="dsS" hidden></section></div>
 <div id="vHome">
 <style>
 .hhead{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 4px}
@@ -199,7 +199,7 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
   <div class="chbox" id="chBox"></div>
   <div class="chtabs" id="chTabs"></div>
 </section>
-<section id="dsSec" hidden></section>
+<section id="dsSec" class="dsS" hidden></section>
 
 <section>
   <h2>현재 보유</h2>
@@ -339,12 +339,12 @@ html.mono #vIdx .up,html.mono #vIdx .dn,html.mono #vIxD .up,html.mono #vIxD .dn{
 #ixFlow .hd{display:flex;justify-content:space-between;align-items:center;gap:6px}#ixFlow .hd b{font-size:17px;flex:none}#ixFlow .tabs{display:flex;gap:2px}#ixFlow .tabs button{min-height:30px;height:30px;padding:0 10px;border-radius:99px;font-size:13px;font-weight:600;background:transparent;color:var(--mute);width:auto}#ixFlow .tabs button.on{background:var(--fill);color:var(--ink)}
 #ixFlow .lg{display:flex;gap:0 1em;margin:12px 0 6px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:14px}#ixFlow .lg div{font-size:.86em;color:var(--mute);display:flex;align-items:center;gap:.36em;flex:none}#ixFlow .lg i{width:.64em;height:.64em;border-radius:3px;flex:none}#ixFlow .lg b{font-size:1.17em;font-weight:700}
 #ixFlow svg{display:block;touch-action:pan-y}#ixFlow svg text{font-size:10px;fill:var(--mute)}#ixFlow .nt{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.5}#ixFlow .em{padding:26px 0;text-align:center;font-size:14px;color:var(--mute)}
-#dsSec .hd{display:flex;justify-content:space-between;align-items:center}#dsSec .hd b{font-size:17px}#dsSec .hd small{font-size:12px;color:var(--mute)}
-#dsSec .tw{margin:10px -6px 0}#dsSec table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
-#dsSec th{font-size:11.5px;color:var(--mute);font-weight:600;text-align:right;padding:6px 5px 8px}#dsSec th:first-child,#dsSec td:first-child{text-align:left}
-#dsSec td{font-size:13px;font-weight:600;text-align:right;padding:9px 5px;border-top:1px solid var(--line)}#dsSec td:first-child{color:var(--sub);font-weight:500}#dsSec td:nth-child(4),#dsSec td:nth-child(5){color:var(--sub);font-weight:500}
-html.mono #dsSec .up,html.mono #dsSec .dn{color:var(--ink)!important}
-#dsSec .more{width:100%;margin-top:8px;min-height:42px;border-radius:12px;background:var(--fill);color:var(--sub);font-size:14px;font-weight:600}#dsSec .em{padding:18px 0;text-align:center;color:var(--mute);font-size:14px}
+.dsS .hd{display:flex;justify-content:space-between;align-items:center}.dsS .hd b{font-size:17px}.dsS .hd small{font-size:12px;color:var(--mute)}
+.dsS .tw{margin:10px -6px 0}.dsS table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dsS th{font-size:11.5px;color:var(--mute);font-weight:600;text-align:right;padding:6px 5px 8px}.dsS th:first-child,.dsS td:first-child{text-align:left}
+.dsS td{font-size:13px;font-weight:600;text-align:right;padding:9px 5px;border-top:1px solid var(--line)}.dsS td:first-child{color:var(--sub);font-weight:500}.dsS td:nth-child(4),.dsS td:nth-child(5){color:var(--sub);font-weight:500}
+html.mono .dsS .up,html.mono .dsS .dn{color:var(--ink)!important}
+.dsS .more{width:100%;margin-top:8px;min-height:42px;border-radius:12px;background:var(--fill);color:var(--sub);font-size:14px;font-weight:600}.dsS .em{padding:18px 0;text-align:center;color:var(--mute);font-size:14px}
 #vIdx .ixm{background:color-mix(in srgb,var(--card) 58%,transparent);border-radius:20px;padding:22px;text-align:center;color:var(--mute);font-size:14px;margin-top:14px}
 .sum .sumg>*{opacity:0;transform:translateY(10px) scale(.98);transition:opacity .3s ease,transform .42s cubic-bezier(.3,1.3,.5,1)}
 .sum.open .sumg>*{opacity:1;transform:none}
@@ -766,7 +766,7 @@ function renderFlow(){requestAnimationFrame(fitFlowLg);const sec=$('ixFlow'),m=i
   sv.addEventListener('pointerdown',pick);sv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')pick(e)});}
 $('ixFlow').addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(b){flTab=b.dataset.ft;flX=null;renderFlow()}});
 document.addEventListener('pointerup',()=>{if(flX!=null&&view==='ixd'){flX=null;renderFlow()}});
-function renderIxD(){if(view!=='ixd'||!ixKey)return;renderFlow();const x=(IX?.items||[]).find(i=>i.key===ixKey);const hd=$('ixHd');
+function renderIxD(){if(view!=='ixd'||!ixKey)return;renderFlow();drawIxDaily();const x=(IX?.items||[]).find(i=>i.key===ixKey);const hd=$('ixHd');
   if(!x||x.error||!x.price){hd.innerHTML=`<div class="nm">${esc(x?.name||'')}</div><div class="pv"><span class="sk" style="width:180px;height:34px"></span></div>`;}
   else{const cl=x.diff>0?'up':x.diff<0?'dn':'',ar=x.diff>0?'▲':x.diff<0?'▼':'',u=ixKey==='usdkrw'?'원':'';const pv=hd.querySelector('.pv');
     const h=`<div class="nm">${esc(x.name)}</div><div class="pv ${cl}">${ixNum(ixKey,x.price)}${u}</div><div class="pc ${cl}">${ar}${f2(Math.abs(x.diff))} (${x.rate>0?'+':''}${(+x.rate||0).toFixed(2)}%)</div>`;if(!pv||ixPrev['_last']!==x.price||hd.dataset.k!==ixKey){hd.innerHTML=h;hd.dataset.k=ixKey;ixPrev['_last']=x.price}}
@@ -932,20 +932,29 @@ let dsN=10,dsCode='',dsBusy={};
 const dsAmt=(v,us)=>{if(!v)return'–';if(us)return v>=1e9?`$${(v/1e9).toFixed(1)}B`:v>=1e6?`$${(v/1e6).toFixed(1)}M`:`$${Math.round(v).toLocaleString()}`;return v>=1e12?`${(v/1e12).toFixed(1)}조원`:v>=1e8?`${Math.round(v/1e8).toLocaleString()}억원`:`${Math.round(v/1e4).toLocaleString()}만원`};
 async function dsLoad(code){const c=liveCfg();if(!c.on||!c.url||!c.key||dsBusy[code])return;const k='D:'+code;if(CH.data[k]&&Date.now()-CH.at[k]<600000)return;dsBusy[code]=1;
   try{const r=await fetch(`${c.url}/chart?code=${encodeURIComponent(code)}&t=D`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok&&Array.isArray(b.pts)){CH.data[k]=b;CH.at[k]=Date.now()}}catch(e){}
-  dsBusy[code]=0;drawDaily()}
+  dsBusy[code]=0;drawDaily();if(view==='ixd')drawIxDaily()}
+function dsR(r){if(r==null)return'<td>–</td>';const v=+r.toFixed(2);return`<td class="${v>0?'up':v<0?'dn':''}">${v>0?'+':''}${(v||0).toFixed(2)}%</td>`}
 function drawDaily(){const sec=$('dsSec');if(!sec)return;const code=resolveCode(($('code').value||'').trim().toUpperCase()),c=liveCfg();if(!code||!c.on){sec.hidden=true;return}sec.hidden=false;
   if(code!==dsCode){dsCode=code;dsN=10}const d=CH.data['D:'+code];if(!d){sec.innerHTML='<div class="hd"><b>일별 시세</b></div><div class="em"><span class="sk" style="display:block;width:100%;height:180px;border-radius:14px"></span></div>';dsLoad(code);return}
   const us=code.includes(':'),a=d.pts.filter(p=>p&&p.c>0),rows=[];for(let i=a.length-1;i>=0&&rows.length<dsN;i--){const p=a[i],q=a[i-1],r=q?(p.c/q.c-1)*100:null;rows.push({t:String(p.t),c:p.c,r,v:p.v,a:p.a})}
   const px=v=>us?(+v).toFixed(2):fmt(v,0);
-  const tb=rows.map(x=>`<tr><td>${+x.t.slice(4,6)}.${x.t.slice(6,8)}</td><td>${px(x.c)}</td><td class="${x.r>0?'up':x.r<0?'dn':''}">${x.r==null?'–':(x.r>0?'+':'')+x.r.toFixed(2)+'%'}</td><td>${x.v?Math.round(x.v).toLocaleString():'–'}</td><td>${dsAmt(x.a,us)}</td></tr>`).join('');
+  const tb=rows.map(x=>`<tr><td>${+x.t.slice(4,6)}.${x.t.slice(6,8)}</td><td>${px(x.c)}</td>${dsR(x.r)}<td>${x.v?Math.round(x.v).toLocaleString():'–'}</td><td>${dsAmt(x.a,us)}</td></tr>`).join('');
   sec.innerHTML=`<div class="hd"><b>일별 시세</b><small>${a.length?`${+String(a[a.length-1].t).slice(4,6)}.${String(a[a.length-1].t).slice(6,8)} 기준`:''}</small></div><div class="tw"><table><thead><tr><th>날짜</th><th>종가${us?'($)':'(원)'}</th><th>등락률</th><th>거래량</th><th>거래대금</th></tr></thead><tbody>${tb}</tbody></table></div>${a.length>dsN?'<button type="button" class="more" id="dsMore">더 보기</button>':''}`;
   const m=$('dsMore');if(m)m.onclick=()=>{dsN+=30;drawDaily()}}
+let ixdN=10,ixdKey='';
+function drawIxDaily(){const sec=$('ixDs');if(!sec)return;const c=liveCfg();if(!ixKey||!c.on){sec.hidden=true;return}sec.hidden=false;const code='IX:'+ixKey.toUpperCase();
+  if(code!==ixdKey){ixdKey=code;ixdN=10}const d=CH.data['D:'+code];if(!d){sec.innerHTML='<div class="hd"><b>일별 시세</b></div><div class="em"><span class="sk" style="display:block;width:100%;height:180px;border-radius:14px"></span></div>';return}
+  const a=d.pts.filter(p=>p&&p.c>0),rows=[];for(let i=a.length-1;i>=0&&rows.length<ixdN;i--){const p=a[i],q=a[i-1];rows.push({t:String(p.t),c:p.c,r:q?(p.c/q.c-1)*100:null,h:p.h,l:p.l})}
+  const tb=rows.map(x=>`<tr><td>${+x.t.slice(4,6)}.${x.t.slice(6,8)}</td><td>${f2(x.c)}</td>${dsR(x.r)}<td>${x.h?f2(x.h):'–'}</td><td>${x.l?f2(x.l):'–'}</td></tr>`).join('');
+  const lt=a.length?String(a[a.length-1].t):'';
+  sec.innerHTML=`<div class="hd"><b>일별 시세</b><small>${lt?`${+lt.slice(4,6)}.${lt.slice(6,8)} 기준`:''}</small></div><div class="tw"><table><thead><tr><th>날짜</th><th>종가</th><th>등락률</th><th>고가</th><th>저가</th></tr></thead><tbody>${tb}</tbody></table></div>${a.length>ixdN?'<button type="button" class="more" id="ixdMore">더 보기</button>':''}`;
+  const m=$('ixdMore');if(m)m.onclick=()=>{ixdN+=30;drawIxDaily()}}
 function chCode(){if(view==='ixd'&&ixKey)return 'IX:'+ixKey.toUpperCase();return resolveCode(($('code').value||'').trim().toUpperCase())}
 const chIx=()=>view==='ixd'&&!!ixKey,chAvg=()=>chIx()?0:num($('avg').value),chNa=()=>chIx()?0:(lastCalc.na||0),chF=v=>chIx()?f2(v):fmt(v,0)+'원',chN=v=>chIx()?f2(v):fmt(v,0);
 async function loadChart(force){const c=liveCfg(),code=chCode();drawChart();if(!c.on||!c.url||!c.key||!code)return;
   const t=chDT(),k=t+':'+code,ttl=t==='1m'?30000:t==='D'?600000:3600000;if(!force&&CH.data[k]&&Date.now()-CH.at[k]<ttl)return;if(CH.busy[k])return;CH.busy[k]=1;
   try{const r=await fetch(`${c.url}/chart?code=${encodeURIComponent(code)}&t=${t}`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok&&Array.isArray(b.pts)){CH.data[k]=b;CH.at[k]=Date.now();CH.err[k]=''}else CH.err[k]=b.error||'차트를 받지 못했어요'}catch(e){CH.err[k]='차트를 받지 못했어요'}
-  CH.busy[k]=0;if(chCode()===code&&chDT()===t)drawChart();if(view==='ixd')renderIxD();else if(t==='D')drawDaily()}
+  CH.busy[k]=0;if(chCode()===code&&chDT()===t)drawChart();if(view==='ixd'){renderIxD();if(t==='D')drawIxDaily()}else if(t==='D')drawDaily()}
 function chLbl(t,tab,full){t=String(t);const Y=t.slice(0,4),M=+t.slice(4,6),D=+t.slice(6,8),hm=t.length>=12?t.slice(8,10)+':'+t.slice(10,12):'';
   if(full)return tab==='1m'?`${M}.${D} ${hm}`:tab==='Y'?`${Y}년`:tab==='M'?`${Y}.${String(M).padStart(2,'0')}`:`${Y}.${M}.${D}`;
   return tab==='1m'?hm:tab==='Y'?Y:tab==='M'?`${Y.slice(2)}.${String(M).padStart(2,'0')}`:`${M}.${D}`}
