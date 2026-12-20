@@ -313,18 +313,20 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 </style>
 <style>
 html,body{touch-action:pan-x pan-y}
-html.th-summit{color-scheme:light;--gbg:#dce7f0;--bg:#dce7f0;--card:#fff;--ink:#2c3540;--sub:#4b5664;--mute:#7c8794;--line:rgba(44,53,64,.12);--fill:rgba(44,53,64,.06);--blue:#2c3540;--blue2:#fff4c2;--sun:#ffd21f;background:#dce7f0}
-html.th-summit.glass,html.th-summit{--gbg:#dce7f0!important}
-html.th-summit body,html.th-summit .lock,html.th-summit.glass body,html.th-summit.glass .lock{background:#dce7f0!important}
-html.th-summit.glass .sum,html.th-summit.glass .gcard,html.th-summit.glass section,html.th-summit.glass #hList .empty{background:rgba(255,255,255,.62)!important;border:1px solid rgba(255,255,255,.85)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 28px rgba(44,53,64,.08)!important}
+html.th-summit{color-scheme:dark;--gbg:#2c3540;--bg:#2c3540;--card:#36414e;--ink:#eef3f8;--sub:#c3d0dc;--mute:#8d9bab;--line:rgba(220,231,240,.12);--fill:rgba(220,231,240,.08);--blue:#ffd21f;--blue2:rgba(255,210,31,.16);--up:#ff5c66;--dn:#5ea3ff;--sun:#ffd21f;background:#2c3540}
+html.th-summit.glass,html.th-summit{--gbg:#2c3540!important}
+html.th-summit body,html.th-summit .lock,html.th-summit.glass body,html.th-summit.glass .lock{background:#2c3540!important}
+html.th-summit.glass .sum,html.th-summit.glass .gcard,html.th-summit.glass section,html.th-summit.glass #hList .empty,html.th-summit #vIdx .ixc{background:rgba(220,231,240,.07)!important;border:1px solid rgba(220,231,240,.14)!important;box-shadow:inset 0 1px 0 rgba(220,231,240,.10),0 10px 30px rgba(0,0,0,.28)!important}
+html.th-summit #tabb,html.th-summit .actabs,html.th-summit .fab{background:rgba(220,231,240,.10);border:1px solid rgba(220,231,240,.16);box-shadow:inset 0 1px 0 rgba(220,231,240,.12),0 10px 30px rgba(0,0,0,.35)}
+html.th-summit #tbar{background:rgba(44,53,64,.82);border-bottom-color:rgba(220,231,240,.08)}
 html.th-summit .copy.pri,html.th-summit .addbig,html.th-summit #homeAdd{background:var(--sun)!important;color:#2c3540!important}
 html.th-summit .sw input:checked+span,html.th-summit .msw input:checked+i{background:var(--sun)}
-html.th-summit .chpro[aria-checked="true"]{color:#2c3540}html.th-summit .chpro[aria-checked="true"] i{background:var(--sun);color:#2c3540}
+html.th-summit .chpro[aria-checked="true"]{color:var(--sun)}html.th-summit .chpro[aria-checked="true"] i{background:var(--sun);color:#2c3540}
 html.th-summit #tabb .tgl{background:var(--sun)}html.th-summit #tabb button.on{color:#2c3540}
 html.th-summit .chtabs button.on{background:var(--sun);color:#2c3540}
-html.th-summit .seg button.on{color:#2c3540}
-html.th-summit .lk .dots i.on,html.th-summit .lk .pd.on{background:var(--sun)!important;border-color:#e6bb00!important}
-html.th-summit .toast{background:rgba(44,53,64,.9)!important;color:#fff}
+html.th-summit .chip.on{background:var(--sun)!important;color:#2c3540!important}
+html.th-summit .lk .dots i.on,html.th-summit .lk .pd.on{background:var(--sun)!important;border-color:var(--sun)!important}
+html.th-summit.mono,html.th-summit.glass.mono{--gbg:#252b33!important}html.th-summit.mono body{background:#252b33!important}
 html.th-navy{color-scheme:dark;--gbg:#0f1b2d;--bg:#0f1b2d;--card:#1b2b45;--ink:#f2f4f6;--sub:#c0cad6;--mute:#8a99ad;--line:rgba(255,255,255,.09);--fill:rgba(255,255,255,.08);--blue2:#1b2a44;background:#0f1b2d}
 html.th-navy.glass .sum,html.th-navy.glass .gcard,html.th-navy.glass section,html.th-navy.glass #hList .empty,html.th-navy #vIdx .ixc{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.35)!important}
 html.th-navy #tabb,html.th-navy .actabs,html.th-navy .fab{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.4)}
@@ -516,7 +518,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 
 const fieldsNow=()=>{const d={buys:buys.map(b=>({...b}))};PF.forEach(i=>d[i]=$(i).value);return d};
 const optNow=()=>{const o={};OF.forEach(i=>o[i]=$(i).value);C.forEach(i=>o[i]=$(i).checked);return o};
-function applyTheme(){const t=$('themeSel').value,h=document.documentElement;h.classList.toggle('th-navy',t==='navy');h.classList.toggle('th-summit',t==='summit');document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=t==='navy'?'#0f1b2d':t==='summit'?'#dce7f0':m.media.includes('dark')?'#16181b':'#e3e6ea')}
+function applyTheme(){const t=$('themeSel').value,h=document.documentElement;h.classList.toggle('th-navy',t==='navy');h.classList.toggle('th-summit',t==='summit');document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=t==='navy'?'#0f1b2d':t==='summit'?'#2c3540':m.media.includes('dark')?'#16181b':'#e3e6ea')}
 function applyOpt(o){OF.forEach(i=>$(i).value=o[i]??'');C.forEach(i=>$(i).checked=!!o[i]);applyTheme()}
 function applyStock(d){PF.forEach(i=>$(i).value=M.has(i)?group(d[i]??''):(d[i]??''));buys=d.buys?.length?d.buys.map(b=>({...b})):[{p:'',q:''}];drawRows();calc();acOpen=false;drawAcct()}
 const BKP='STOCKCAL1:';
@@ -726,7 +728,7 @@ function renderHome(){
   const T=agg(ord),cc=v=>v>0?'up':v<0?'dn':'',pr=a=>a.cost?(a.pl/a.cost*100):0,pct=a=>`${pr(a)>0?'+':''}${pr(a).toFixed(2)}%`;
   const kr=agg(ord.filter(x=>kind(x.s)==='kr')),us=agg(ord.filter(x=>kind(x.s)==='us'));
   const line=(l,a)=>a.n?`<span>${l}</span><em>${fmt(a.ev,0)}원</em><em class="${cc(a.pl)}">${sign(a.pl,0)}원</em><em class="${cc(a.pl)} sxp">(${pct(a)})</em>`:'';
-  const monoH=$('stealthOn')?.checked,PAL=document.documentElement.classList.contains('th-summit')&&!monoH?['#2c3540','#ffd21f','#7fa3c6','#f04452','#a8b4c0','#c9d4de']:monoH?['#191f28','#4e5968','#8b95a1','#b0b8c1','#d1d6db','#e5e8eb']:['#3182f6','#00b493','#ffb331','#f04452','#8b5cf6','#c5ccd3'];
+  const monoH=$('stealthOn')?.checked,PAL=document.documentElement.classList.contains('th-summit')&&!monoH?['#ffd21f','#dce7f0','#7fa3c6','#ff5c66','#8d9bab','#56636f']:monoH?['#191f28','#4e5968','#8b95a1','#b0b8c1','#d1d6db','#e5e8eb']:['#3182f6','#00b493','#ffb331','#f04452','#8b5cf6','#c5ccd3'];
   const wts=live?ord.map(({s,m})=>{const q=qFor(s.d.code);return q&&!q.error&&q.price&&m.tq>0?{n:nameOf(s),v:q.price*m.tq}:null}).filter(Boolean).sort((a,b)=>b.v-a.v):[];
   let pieH='';if(wts.length>=1){const tot=wts.reduce((a,b)=>a+b.v,0),top=wts.slice(0,5);if(wts.length>5)top.push({n:`기타 ${wts.length-5}개`,v:wts.slice(5).reduce((a,b)=>a+b.v,0)});
     const C=2*Math.PI*40;let acc=0;const segs=top.map((w,i)=>{const L=w.v/tot*C,g=top.length>1?Math.min(1.5,L/3):0,h=`<circle r="40" cx="56" cy="56" fill="none" stroke="${PAL[i]}" stroke-width="18" stroke-dasharray="${Math.max(0,L-g).toFixed(2)} ${(C-Math.max(0,L-g)).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 56 56)"/>`;acc+=L;return h}).join('');
