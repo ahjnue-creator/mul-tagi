@@ -1046,7 +1046,7 @@ const touchBusy=()=>touchN>0||Date.now()-touchT<400||Date.now()<(window.animUnti
 let quotes=(()=>{try{const v=JSON.parse(localStorage.getItem('mulTagi.q')||'{}');return v&&typeof v==='object'?v:{}}catch(e){return{}}})(),qSaved=0,qErr='',qT=0,qTimer=null,qPage=-1,lastCalc={na:0,tq:0,cost:0};
 const kstNow=()=>new Date(Date.now()+9*3600e3);
 function usOpen(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date()),g=t=>p.find(x=>x.type===t)?.value,m=+g('hour')*60+ +g('minute');return !/Sat|Sun/.test(g('weekday'))&&m>=570&&m<960}
-function marketOpen(){const d=kstNow(),w=d.getUTCDay(),m=d.getUTCHours()*60+d.getUTCMinutes();return w>0&&w<6&&m>=540&&m<=930}
+function marketOpen(){const d=kstNow(),w=d.getUTCDay(),m=d.getUTCHours()*60+d.getUTCMinutes();return w>0&&w<6&&m>=480&&m<1200}
 const liveCfg=()=>({on:$('liveOn').checked,url:$('liveUrl').value.trim().replace(/\/+$/,''),key:$('liveKey').value});
 const hm=t=>{const d=new Date(t+9*3600e3);return [d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()].map(x=>String(x).padStart(2,'0')).join(':')};
 async function poll(){

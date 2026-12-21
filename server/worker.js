@@ -60,9 +60,14 @@ async function getToken(env, ctx) {
   return t.token;
 }
 
+// 통합(UN: KRX+넥스트레이드) 시세를 먼저 받고, 실패하면 KRX(J)로 다시 받는다
 async function price(code, token, env) {
+  const r = await price1(code, 'UN', token, env);
+  return r.error || !r.price ? price1(code, 'J', token, env) : r;
+}
+async function price1(code, mkt, token, env) {
   const u = new URL(`${KIS}/uapi/domestic-stock/v1/quotations/inquire-price`);
-  u.searchParams.set('FID_COND_MRKT_DIV_CODE', 'J');
+  u.searchParams.set('FID_COND_MRKT_DIV_CODE', mkt);
   u.searchParams.set('FID_INPUT_ISCD', code);
   const r = await fetch(u, {
     headers: {
@@ -128,23 +133,28 @@ const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
 const N = v => Number(v) || 0;
 const minusMin = hms => { let h = +hms.slice(0, 2), m = +hms.slice(2, 4) - 1; if (m < 0) { m = 59; h--; } return `${String(h).padStart(2, '0')}${String(m).padStart(2, '0')}00`; };
 
+// 차트도 통합(UN: KRX+넥스트레이드, 08:00~20:00)을 먼저 받고, 안 되면 KRX(J, 09:00~15:30)로 받는다
 async function krMinutes(code, token, env) {
-  const now = kstNow();
+  try { const r = await krMin(code, 'UN', token, env); if (r.length) return r; } catch (e) {}
+  return krMin(code, 'J', token, env);
+}
+async function krMin(code, mkt, token, env) {
+  const now = kstNow(), cap = mkt === 'UN' ? '200000' : '153000', open = mkt === 'UN' ? '080000' : '090000';
   for (let back = 0; back < 7; back++) {
     const d = new Date(now.getTime() - back * 86400e3); if (d.getUTCDay() === 0 || d.getUTCDay() === 6) continue;
     const date = ymd(d), rows = new Map();
-    let hour = back === 0 ? now.toISOString().slice(11, 19).replace(/:/g, '') : '153000';
-    if (hour > '153000') hour = '153000';
-    if (hour < '090000') continue;
+    let hour = back === 0 ? now.toISOString().slice(11, 19).replace(/:/g, '') : cap;
+    if (hour > cap) hour = cap;
+    if (hour < open) continue;
     for (let i = 0; i < 16; i++) {
       let b;
-      try { b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice', 'FHKST03010230', { FID_COND_MRKT_DIV_CODE: 'J', FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hour, FID_INPUT_DATE_1: date, FID_PW_DATA_INCU_YN: 'Y', FID_FAKE_TICK_INCU_YN: '' }, token, env); }
-      catch (e) { if (back === 0 && i === 0) { b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-time-itemchartprice', 'FHKST03010200', { FID_ETC_CLS_CODE: '', FID_COND_MRKT_DIV_CODE: 'J', FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hour, FID_PW_DATA_INCU_YN: 'Y' }, token, env); } else throw e; }
+      try { b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice', 'FHKST03010230', { FID_COND_MRKT_DIV_CODE: mkt, FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hour, FID_INPUT_DATE_1: date, FID_PW_DATA_INCU_YN: 'Y', FID_FAKE_TICK_INCU_YN: '' }, token, env); }
+      catch (e) { if (back === 0 && i === 0) { b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-time-itemchartprice', 'FHKST03010200', { FID_ETC_CLS_CODE: '', FID_COND_MRKT_DIV_CODE: mkt, FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hour, FID_PW_DATA_INCU_YN: 'Y' }, token, env); } else throw e; }
       const out = (b.output2 || []).filter(o => o && o.stck_bsop_date === date && o.stck_cntg_hour);
       if (!out.length) break;
       let min = '999999';
       for (const o of out) { rows.set(o.stck_cntg_hour, { t: date + o.stck_cntg_hour.slice(0, 4), o: N(o.stck_oprc), h: N(o.stck_hgpr), l: N(o.stck_lwpr), c: N(o.stck_prpr), v: N(o.cntg_vol) }); if (o.stck_cntg_hour < min) min = o.stck_cntg_hour; }
-      if (min <= '090000') break;
+      if (min <= open) break;
       hour = minusMin(min);
       await sleep(60);
     }
@@ -154,10 +164,14 @@ async function krMinutes(code, token, env) {
 }
 
 async function krPeriod(code, t, token, env) {
+  try { const r = await krPer(code, t, 'UN', token, env); if (r.length) return r; } catch (e) {}
+  return krPer(code, t, 'J', token, env);
+}
+async function krPer(code, t, mkt, token, env) {
   const pages = { D: 3, W: 2, M: 2, Y: 1 }[t];
   let end = ymd(kstNow()); const rows = new Map();
   for (let i = 0; i < pages; i++) {
-    const b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice', 'FHKST03010100', { FID_COND_MRKT_DIV_CODE: 'J', FID_INPUT_ISCD: code, FID_INPUT_DATE_1: '19800101', FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: t, FID_ORG_ADJ_PRC: '0' }, token, env);
+    const b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice', 'FHKST03010100', { FID_COND_MRKT_DIV_CODE: mkt, FID_INPUT_ISCD: code, FID_INPUT_DATE_1: '19800101', FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: t, FID_ORG_ADJ_PRC: '0' }, token, env);
     const out = (b.output2 || []).filter(o => o && o.stck_bsop_date && N(o.stck_clpr));
     if (!out.length) break;
     let min = '99999999';
