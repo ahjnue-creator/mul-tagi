@@ -430,7 +430,7 @@ async function indices(token, env, ctx) {
   const hit = await caches.default.match(key);
   if (hit) return hit.json();
   const items = [];
-  for (const [i, d] of IDX.entries()) { if (i) await sleep(80); items.push(await oneIndex(d, token, env)); }
+  for (const [i, d] of IDX.entries()) { if (i) await sleep(120); let it = await oneIndex(d, token, env); for (let r = 0; r < 2 && it.error && /EGW00201|초당|너무 많/.test(it.error); r++) { await sleep(400 + r * 400); it = await oneIndex(d, token, env); } items.push(it); }
   const body = { ok: true, t: Date.now(), items };
   ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=30' } })));
   return body;
