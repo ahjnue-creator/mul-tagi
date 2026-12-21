@@ -374,7 +374,7 @@ async function idxChart(key, t, token, env) {
   return [...rows.values()].sort((a, b) => a.t < b.t ? -1 : 1);
 }
 // ---------- 매매동향 (코스피·코스닥 시장 전체, 단위: 억원) ----------
-const FLOWM = { kospi: { iscd: '0001', mk: 'KSP', now: [['999', 'S001'], ['KSP', '0001'], ['0001', '0001']] }, kosdaq: { iscd: '1001', mk: 'KSQ', now: [['999', 'Q001'], ['KSQ', '1001'], ['1001', '1001'], ['999', 'K001']] } };
+const FLOWM = { kospi: { iscd: '0001', mk: 'KSP', now: [['KSP', '0001'], ['0001', '0001'], ['999', 'S001']] }, kosdaq: { iscd: '1001', mk: 'KSQ', now: [['KSQ', '1001'], ['1001', '1001'], ['999', 'Q001'], ['999', 'K001']] } };
 const fpick = (r, who) => { for (const k of [`${who}_ntby_tr_pbmn`]) if (r[k] != null && r[k] !== '') return N(r[k]) / 100; for (const k in r) if (k.startsWith(who) && k.includes('ntby') && k.includes('pbmn')) return N(r[k]) / 100; return null; };
 async function flowDaily(m, token, env) {
   const c = FLOWM[m], d = ymd(kstNow());
@@ -387,9 +387,13 @@ async function flowNow(m, token, env) {
   for (const [a, b2] of FLOWM[m].now) {
     try {
       const b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market', 'FHPTJ04030000', { FID_INPUT_ISCD: a, FID_INPUT_ISCD_2: b2 }, token, env);
-      const o = Array.isArray(b.output) ? b.output[0] : b.output || (Array.isArray(b.output1) ? b.output1[0] : b.output1) || {};
+      const raw = b.output != null ? b.output : b.output1;
+      const rows = Array.isArray(raw) ? raw.filter(Boolean) : raw ? [raw] : [];
+      // 시간대별 여러 줄이 오면 가장 최근 시각 줄을 쓴다
+      const tk = r => { for (const k in r) if (/hour|time|_hms|cntg_hour/.test(k) && r[k]) return String(r[k]); return ''; };
+      const o = rows.reduce((m, r) => (!m || tk(r) > tk(m)) ? r : m, null) || {};
       const f = fpick(o, 'frgn'), g = fpick(o, 'orgn'), p = fpick(o, 'prsn');
-      if (f != null && (f || g || p)) return { t: Date.now(), f, o: g, p };
+      if (f != null && (f || g || p)) return { t: Date.now(), f, o: g, p, src: `${a}/${b2} · ${rows.length}줄${tk(o) ? ' · ' + tk(o) : ''}` };
     } catch (e) { lastErr = String(e.message || e); }
     await sleep(60);
   }
