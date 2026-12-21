@@ -270,11 +270,16 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 .row .del{min-height:40px;width:36px;padding:0;background:transparent;color:var(--mute);font-size:17px}
 .add{width:100%;background:var(--blue2);color:var(--blue);margin-top:4px}
 .hint{font-size:13px;color:var(--mute);margin:10px 0 0;line-height:1.5}
+.simh{display:flex;align-items:center;justify-content:space-between;gap:10px}.simh h2{margin:0}.hisb{display:flex;align-items:center;gap:5px;min-height:32px;padding:0 12px;border-radius:16px;background:var(--fill);color:var(--sub);font-size:13px;font-weight:700}.hisb span:not(:empty){min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--blue);color:var(--card);font-size:11px;display:grid;place-items:center}html.th-summit .hisb span:not(:empty){color:#2c3540}
+.hsl li{flex-direction:column;align-items:stretch!important;gap:8px!important}.hsl .hh{display:flex;justify-content:space-between;align-items:baseline}.hsl .hh b{font-size:15px}.hsl .hh time{font-size:12px;color:var(--mute)}.hsl .tr{display:flex;flex-wrap:wrap;gap:6px}.hsl .tr span{font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--up)}.hsl .tr span.s{background:color-mix(in srgb,var(--dn) 14%,transparent);color:var(--dn)}.hsl .ch{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:13px;color:var(--sub)}.hsl .ch em{font-style:normal;color:var(--ink);font-weight:600}.hsl .ac{display:flex;gap:8px;justify-content:flex-end}.hsl .ac button{min-height:30px;padding:0 12px;border-radius:15px;background:var(--fill);color:var(--sub);font-size:12px;font-weight:700}.hsl .ac button.rv{color:var(--blue)}
+.cfmh{font-size:13px;color:var(--sub);margin:-4px 0 12px;line-height:1.5}.cfmh b{color:var(--blue)}.cfm{width:100%;min-height:50px;margin-top:12px;border-radius:14px;font-size:16px;font-weight:700}.cfm:disabled{opacity:.4}.cfm small{display:block;font-size:12px;font-weight:600;opacity:.85;margin-top:1px}
 </style>
 <section>
-  <h2>추가 매수 · 매도</h2>
+  <div class="simh"><h2>평단 시뮬레이션</h2><button type="button" class="hisb" id="hisBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>이력<span id="hisN"></span></button></div>
+  <p class="cfmh">여기서는 계산만 해요. 실제로 사고팔았다면 <b>확정</b>을 눌러야 내 보유와 메인 화면에 반영돼요.</p>
   <div id="buys"></div>
-  <div class="adds"><button class="add" id="addBtn" type="button">+ 물타기 매수</button><button class="add s" id="addSell" type="button">+ 매도 추가</button></div>
+  <div class="adds"><button class="add" id="addBtn" type="button">+ 매수 추가</button><button class="add s" id="addSell" type="button">+ 매도 추가</button></div>
+  <button class="copy pri cfm" id="cfmBtn" type="button" disabled>확정하고 내 보유에 반영</button>
   <p class="hint">위에서부터 순서대로 계산해요. 팔고 다시 사려면 ‘매도’ 줄 다음에 ‘매수’ 줄을 두세요. 판 주식은 평단을 바꾸지 않고 수량만 줄여요.</p>
 </section>
 
@@ -555,7 +560,7 @@ function readBackup(t){return (async()=>{t=String(t||'').normalize('NFKC').repla
   if(!Array.isArray(d.stocks))throw '종목 정보가 없는 코드예요';return d})()}
 function persist(){if(TOUR)return;try{localStorage.setItem(K2,JSON.stringify(S))}catch(e){}}
 const mqW={matches:false};let view='home';
-function save(){cur().d=fieldsNow();S.opt=optNow();persist();drawChips();if(mqW.matches&&!$('vHome').hidden)renderHome()}
+function save(){const od=cur().d||{};cur().d=Object.assign({},od.hist?{hist:od.hist}:{},fieldsNow());S.opt=optNow();persist();drawChips();if(mqW.matches&&!$('vHome').hidden)renderHome()}
 function load(){
   try{const v=JSON.parse(localStorage.getItem(K2)||'null');if(v?.stocks?.length)return v}catch(e){}
   try{const o=JSON.parse(localStorage.getItem(K1)||'null');if(o){const s=newStock();PF.forEach(i=>{if(o[i]!=null)s.d[i]=o[i]});if(o.buys?.length)s.d.buys=o.buys;return{stocks:[s],sel:0,opt:{fee:o.fee,tax:o.tax,feeOn:o.feeOn,fracOn:o.fracOn}}}}catch(e){}
@@ -598,6 +603,29 @@ function openNotes(){if(document.querySelector('.nscr'))return;const el=document
   const close=(fromPop)=>{if(!el.isConnected)return;el.classList.add('out');setTimeout(()=>el.remove(),220);removeEventListener('popstate',pop);if(!fromPop&&location.hash==='#noti')history.back()},pop=()=>close(true);addEventListener('popstate',pop);el._close=close;
   el.addEventListener('click',e=>{if(e.target.closest('[data-nsclose]'))close();else if(e.target.closest('[data-nsclr]')){NLs([]);el.innerHTML=noteScreen()}})}
 document.addEventListener('click',e=>{const b=e.target.closest('#bellBtn');if(b){openNotes();return}const d=e.target.closest('[data-ndis]');if(d){try{localStorage.setItem('mulTagi.ndis',d.dataset.ndis)}catch(_){}renderNotes()}});
+function checkBands(){const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);let pb;try{pb=JSON.parse(localStorage.getItem('mulTagi.pband')||'{}')}catch(e){pb={}}if(pb.day!==day||!pb.m)pb={day,m:{}};let ch=0;const hit=[],seen=new Set();
+  S.stocks.forEach(s=>{const c=s.d&&s.d.code;if(isBlank(s)||!c||seen.has(c))return;seen.add(c);const q=qFor(c);if(!q||q.error||!q.price||q.rate==null||isNaN(+q.rate))return;
+    const r=+q.rate,bd=Math.trunc(r/5);if(!(c in pb.m)){pb.m[c]=bd;ch=1;return}if(pb.m[c]===bd)return;const up=Math.abs(bd)>Math.abs(pb.m[c]);pb.m[c]=bd;ch=1;if(bd===0||!up)return;
+    hit.push({id:'pb'+c+'_'+Date.now(),ic:bd>0?'📈':'📉',ta:`${nameOf(s)} 오늘 ${bd>0?'+':''}${bd*5}% ${bd>0?'상승':'하락'}`,sub:`현재가 ${q.usd!=null?"$"+(+q.usd).toFixed(2):fmt(q.price)+"원"} · 전일 대비 ${r>0?'+':''}${r.toFixed(2)}%`})});
+  if(ch)try{localStorage.setItem('mulTagi.pband',JSON.stringify(pb))}catch(e){}
+  if(hit.length){const l=NL();hit.forEach(n=>l.push({id:n.id,ic:n.ic,t:n.ta,sub:n.sub,at:Date.now(),rd:0}));NLs(l);renderNotes();toast(hit.length>1?`${hit[0].ta} 외 ${hit.length-1}건`:hit[0].ta)}}
+function confirmBuys(){save();const s0=cur(),d=s0.d,vb=(d.buys||[]).filter(b=>num(b.p)>0&&num(b.q)>0);if(!vb.length){toast('확정할 매수·매도가 없어요');return}
+  const prev=JSON.parse(JSON.stringify(d)),{na,tq,uAvg}=lastCalc,nm=d.name.trim()||'종목',oldAvg=num(d.avg),oldQ=num(d.qty);
+  const nb=vb.filter(b=>b.t!=='s').reduce((a,b)=>a+num(b.q),0),ns=vb.filter(b=>b.t==='s').reduce((a,b)=>a+num(b.q),0);
+  if(tq>0)d.avg=String(Math.round(na)).replace(/\B(?=(\d{3})+(?!\d))/g,',');d.qty=tq%1?String(+tq.toFixed(6)):fmt(tq,0);if(uAvg>0&&d.usdAvg)d.usdAvg=String(+uAvg.toFixed(4));
+  (d.hist=d.hist||[]).push({at:Date.now(),tr:vb.map(b=>({s:b.t==='s'?1:0,p:num(b.p),q:num(b.q)})),b:{avg:oldAvg,qty:oldQ,ua:num(prev.usdAvg)||0},a:{avg:na,qty:tq}});
+  d.buys=[{p:'',q:''}];applyStock(d);calc();save();if(typeof renderHome==='function')renderHome();
+  try{const l=NL();l.push({id:'cf'+Date.now(),ic:'✅',t:`${nm} ${nb?nb+'주 매수':''}${nb&&ns?' · ':''}${ns?ns+'주 매도':''} 확정`,sub:`평단 ${fmt(oldAvg)}원 → ${fmt(na)}원 · 수량 ${fmt(oldQ,4)}주 → ${fmt(tq,4)}주`,at:Date.now(),rd:1});NLs(l)}catch(e){}
+  toast(`확정했어요 · 평단 ${fmt(na)}원 · ${fmt(tq,4)}주`,()=>{s0.d=prev;applyStock(prev);calc();save();if(typeof renderHome==='function')renderHome();toast('되돌렸어요')})}
+document.addEventListener('click',e=>{if(e.target.closest('#cfmBtn'))confirmBuys();else if(e.target.closest('#hisBtn'))openHist()});
+function histHTML(){const d=cur().d,h=(d.hist||[]).slice().reverse(),nm=esc(d.name.trim()||'종목'),dt=t=>{const x=new Date(t+9*3600e3);return `${x.getUTCFullYear()}.${x.getUTCMonth()+1}.${x.getUTCDate()} ${String(x.getUTCHours()).padStart(2,'0')}:${String(x.getUTCMinutes()).padStart(2,'0')}`};
+  return `<div class="nshd"><button type="button" class="nsbk" data-nsclose aria-label="뒤로">‹</button><h2>${nm} 확정 이력</h2></div>`+(h.length?`<ul class="nsl hsl">${h.map((e,k)=>`<li><div class="hh"><b>${dt(e.at)}</b><time>${agoT(e.at)}</time></div><div class="tr">${e.tr.map(t=>`<span class="${t.s?'s':''}">${t.s?'매도':'매수'} ${fmt(t.p)}원 × ${fmt(t.q,4)}주</span>`).join('')}</div><div class="ch"><span>평단</span><em>${fmt(e.b.avg)}원 → ${fmt(e.a.avg)}원</em><span>수량</span><em>${fmt(e.b.qty,4)}주 → ${fmt(e.a.qty,4)}주</em></div><div class="ac"><button type="button" data-hdel="${h.length-1-k}">기록 삭제</button></div></li>`).join('')}</ul>`:'<div class="ns0"><p>아직 확정한 기록이 없어요</p></div>')}
+function openHist(){if(document.querySelector('.nscr'))return;const el=document.createElement('div');el.className='nscr';el.setAttribute('role','dialog');el.setAttribute('aria-label','확정 이력');el.innerHTML=histHTML();document.body.appendChild(el);history.pushState({hist:1},'','#hist');
+  const close=fp=>{if(!el.isConnected)return;el.classList.add('out');setTimeout(()=>el.remove(),220);removeEventListener('popstate',pop);if(!fp&&location.hash==='#hist')history.back()},pop=()=>close(true);addEventListener('popstate',pop);
+  el.addEventListener('click',e=>{const d=cur().d;if(e.target.closest('[data-nsclose]'))return close();
+    const dl=e.target.closest('[data-hdel]');if(dl){if(!confirm('이 기록을 지울까요? 내 보유는 바뀌지 않아요.'))return;d.hist.splice(+dl.dataset.hdel,1);save();el.innerHTML=histHTML();updHisN();toast('기록을 지웠어요');return}
+    if(e.target.closest('[data-hrv]')){const last=d.hist[d.hist.length-1];if(!last||!confirm(`평단 ${fmt(last.b.avg)}원, ${fmt(last.b.qty,4)}주로 되돌릴까요?`))return;d.avg=String(Math.round(last.b.avg*100)/100).replace(/\B(?=(\d{3})+(?!\d))/g,',');d.qty=last.b.qty%1?String(last.b.qty):fmt(last.b.qty,0);if(last.b.ua&&d.usdAvg)d.usdAvg=String(last.b.ua);d.hist.pop();applyStock(d);calc();save();if(typeof renderHome==='function')renderHome();el.innerHTML=histHTML();updHisN();toast('최근 확정을 되돌렸어요')}})}
+function updHisN(){const n=(cur()?.d?.hist||[]).length,e=$('hisN');if(e)e.textContent=n?String(n):''}
 function toast(msg,undo){$('tMsg').textContent=msg;undoFn=undo;$('tUndo').hidden=!undo;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),undo?4000:2200)}
 $('tUndo').addEventListener('click',()=>{undoFn&&undoFn();undoFn=null;$('toast').classList.remove('show')});
 
@@ -672,6 +700,7 @@ function calc(){
   }
   $('oTgt').innerHTML=m;
   lastCalc={na,tq,cost,uAvg:uAvg0&&tq?uCost/tq:0};if(typeof renderLive==='function')renderLive();
+  updHisN();{const vb=(cur().d.buys||[]).filter(b=>num(b.p)>0&&num(b.q)>0).length||[...document.querySelectorAll('#buys .row')].filter(r=>{const i=r.querySelectorAll('input');return i.length>1&&num(i[0].value)>0&&num(i[1].value)>0}).length,cb=$('cfmBtn');if(cb){cb.disabled=!vb;cb.innerHTML=vb&&tq>=0?`확정하고 내 보유에 반영<small>평단 ${fmt(na||0)}원 · ${fmt(tq,4)}주로 바뀌어요</small>`:'확정하고 내 보유에 반영'}}
   save();
 }
 
@@ -750,7 +779,7 @@ function placeAcPill(){const t=document.querySelector('#hList .actabs');if(!t)re
 function fitSumx(){document.querySelectorAll('#hList .sumx').forEach(x=>{let f=13;x.style.fontSize='';while(x.scrollWidth>x.clientWidth+1&&f>9){f-=.5;x.style.fontSize=f+'px'}})}
 addEventListener('resize',()=>fitSumx());
 function renderHome(){try{renderNotes();loadHol()}catch(e){}
-  const o=optNow(),ms=S.stocks.map((s,i)=>({i,s,m:metrics(s.d,o)}));
+  const o=optNow(),ms=S.stocks.map((s,i)=>({i,s,m:metrics({...s.d,buys:[]},o)}));
   const mono=$('stealthOn').checked;$('vHome').classList.toggle('mono',mono);document.documentElement.classList.toggle('mono',mono);$('monoSw').checked=mono;
   const C0=ms.reduce((t,x)=>t+x.m.cost,0),RL=ms.reduce((t,x)=>t+(x.m.real||0),0),n=ms.filter(x=>x.m.na).length;
   const k='manual';document.querySelectorAll('#sorts button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
@@ -1028,7 +1057,7 @@ async function poll(){
   let ask=codes;if(codes.length>20){const now=resolveCode($('code').value),rest=codes.filter(x=>x!==now),n=now&&codes.includes(now)?19:20,k=Math.ceil(rest.length/n);qPage=(qPage+1)%k;ask=rest.slice(qPage*n,qPage*n+n);if(n===19)ask.unshift(now)}
   if(c.url&&c.key&&codes.length&&!document.hidden){
     try{const r=await fetch(`${c.url}/price?codes=${ask.join(',')}`,{headers:{'X-Access-Code':c.key}});const b=await r.json();
-      if(b.ok){for(const [k,v] of Object.entries(b.items||{})){if(v&&!v.error)quotes[k]={...v,at:b.t};else if(!quotes[k]||quotes[k].error)quotes[k]=v}qT=b.t;qErr='';if(Date.now()-qSaved>5000){qSaved=Date.now();try{const g={};for(const [k,v] of Object.entries(quotes))if(v&&!v.error)g[k]=v;localStorage.setItem('mulTagi.q',JSON.stringify(g))}catch(e){}}}else qErr=b.error||'시세를 받지 못했어요'}
+      if(b.ok){for(const [k,v] of Object.entries(b.items||{})){if(v&&!v.error)quotes[k]={...v,at:b.t};else if(!quotes[k]||quotes[k].error)quotes[k]=v}qT=b.t;qErr='';try{checkBands()}catch(_){};if(Date.now()-qSaved>5000){qSaved=Date.now();try{const g={};for(const [k,v] of Object.entries(quotes))if(v&&!v.error)g[k]=v;localStorage.setItem('mulTagi.q',JSON.stringify(g))}catch(e){}}}else qErr=b.error||'시세를 받지 못했어요'}
     catch(e){qErr='중계 서버에 연결하지 못했어요'}
   }else if(!c.url||!c.key)qErr='서버 주소와 접속 코드를 넣어 주세요';else if(!codes.length)qErr='종목코드를 넣은 종목이 없어요';
   if(!$('vCalc').hidden&&isUS($('code').value)&&!document.activeElement?.closest?.('#buys'))calc();else renderLive();if(!$('vHome').hidden&&!touchBusy()) renderHome();if(!$('vCalc').hidden)loadChart();
