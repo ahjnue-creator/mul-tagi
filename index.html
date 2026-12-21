@@ -1189,6 +1189,9 @@ async function loadChart(force){const c=liveCfg(),code=chCode();drawChart();if(!
   if(!force&&CH.data[k]&&Date.now()-CH.at[k]<ttl)return;if(CH.busy[k])return;CH.busy[k]=1;
   try{const r=await fetch(`${c.url}/chart?code=${encodeURIComponent(code)}&t=${t}`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok&&Array.isArray(b.pts)){CH.data[k]=b;CH.at[k]=Date.now();CH.err[k]=''}else CH.err[k]=b.error||'차트를 받지 못했어요'}catch(e){CH.err[k]='차트를 받지 못했어요'}
   CH.busy[k]=0;if(chCode()===code&&chDT()===t)drawChart();if(view==='ixd'){renderIxD();if(t==='D')drawIxDaily()}else if(t==='D')drawDaily()}
+// 1분 차트 위 등락은 토스처럼 전일 종가와 비교 (현재가 - 전일 대비 = 전일 종가)
+function chPrevClose(){try{const c=chCode();if(!c)return 0;if(c.startsWith('IX:')){const x=(IX?.items||[]).find(y=>y&&y.key===c.slice(3).toLowerCase());return x&&x.price&&x.diff!=null?x.price-x.diff:0}
+  const q=qFor(c);if(!q||q.error||!q.price)return 0;return q.diff!=null?q.price-q.diff:(q.prev||0)}catch(e){return 0}}
 function chLbl(t,tab,full){t=String(t);const Y=t.slice(0,4),M=+t.slice(4,6),D=+t.slice(6,8),hm=t.length>=12?t.slice(8,10)+':'+t.slice(10,12):'';
   if(full)return tab==='1m'?`${M}.${D} ${hm}`:tab==='Y'?`${Y}년`:tab==='M'?`${Y}.${String(M).padStart(2,'0')}`:`${Y}.${M}.${D}`;
   return tab==='1m'?hm:tab==='Y'?Y:tab==='M'?`${Y.slice(2)}.${String(M).padStart(2,'0')}`:`${M}.${D}`}
@@ -1257,7 +1260,7 @@ function chPaintPro(){const cv=CH.cv,a=CH.a;if(!cv||!a)return;const box=cv.paren
   let ii=N-1;if(CH.cx!=null){ii=Math.max(st,Math.min(E,Math.round(end-(PW-3-CH.cx)/bw+.5)));const px=Math.round(X(ii))+.5;x.strokeStyle=TX;x.setLineDash([3,3]);x.beginPath();x.moveTo(px,pT);x.lineTo(px,vT+vH);x.stroke();
     if(CH.cy!=null&&CH.cy>=pT&&CH.cy<=pT+pH){const py=Math.round(CH.cy)+.5;x.beginPath();x.moveTo(0,py);x.lineTo(PW,py);x.stroke();x.setLineDash([]);const v=top-(CH.cy-pT)*(top-bot)/pH;x.fillStyle=INK;x.fillRect(PW+1,py-9,AX-2,18);x.fillStyle=CARD;x.textBaseline='middle';x.font='700 11px Pretendard,-apple-system,sans-serif';x.fillText(fmt(v,v<1000?2:0),PW+5,py)}x.setLineDash([]);
     const tl=chLbl(a[ii].t,tab,1);x.font='600 11px Pretendard,-apple-system,sans-serif';const tw=x.measureText(tl).width+12;const bx=Math.max(0,Math.min(PW-tw,px-tw/2));x.fillStyle=INK;x.fillRect(bx,H-19,tw,18);x.fillStyle=CARD;x.textAlign='center';x.textBaseline='middle';x.fillText(tl,bx+tw/2,H-10)}
-  const k=a[ii],ref=ii>0?a[ii-1].c:k.o,dd=k.c-ref,pc=ref?dd/ref*100:0,c2=dd>0?'up':dd<0?'dn':'';
+  const k=a[ii],pv=tab==='1m'&&String(k.t).slice(0,8)===String(a[a.length-1].t).slice(0,8)?chPrevClose():0,ref=pv>0?pv:ii>0?a[ii-1].c:k.o,dd=k.c-ref,pc=ref?dd/ref*100:0,c2=dd>0?'up':dd<0?'dn':'';
   $('chInfo').innerHTML=CH.cx!=null?`<strong>${chF(k.c)}</strong><span class="${c2}">${dd>0?'+':''}${fmt(dd,0)} (${pc>0?'+':''}${pc.toFixed(2)}%)</span><span class="chsub">${chLbl(k.t,tab,1)} · 고 ${chN(k.h)} 저 ${chN(k.l)}</span>`
     :`<strong>${chF(k.c)}</strong><span class="${c2}">${dd>0?'+':''}${fmt(dd,0)} (${pc>0?'+':''}${pc.toFixed(2)}%)</span><span class="chsub">${{'1m':chMi()+'분','D':'일봉','W':'주봉','M':'월봉','Y':'년봉'}[tab]} · ${chLbl(k.t,tab,1)}</span>`}
 function chPaintSimple(){const cv=CH.cv;if(!cv||!CH.a)return;const st=CHS.find(x=>x[0]===CH.stab)||CHS[0];let a=CH.a;if(st[3])a=a.slice(-st[3]);if(a.length<2)return;
