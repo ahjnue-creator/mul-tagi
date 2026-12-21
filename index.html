@@ -550,6 +550,8 @@ html:not([data-ct="sim"]) .ct-sim,html:not([data-ct="ds"]) .ct-ds,html:not([data
 #buys .g2 label,section.ct-sim .g2 label{flex-wrap:nowrap;white-space:nowrap}
 #buys .pmseg,#tpSeg{margin-left:5px;padding:1px;border-radius:7px}#buys .pmseg button,#tpSeg button{min-height:20px;padding:0 6px;border-radius:5px;font-size:11px;letter-spacing:-.2px}
 #buys .g2 label,section.ct-sim .g2 label{min-height:24px}
+#buys .pmseg,#tpSeg,#buys .pmseg button,#tpSeg button{flex:none}
+@media (max-width:400px){#buys .g2 label,section.ct-sim .g2 label{font-size:12px}#buys .pmseg button,#tpSeg button{padding:0 5px;font-size:10.5px}}
 </style>
 <script>
 {
@@ -689,14 +691,15 @@ function drawRows(){const us=isUS($('code').value),m=simMode(),nb=buys.filter(b=
   document.querySelectorAll('.smode [data-sm]').forEach(x=>{const on=x.dataset.sm===m;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on))});
   $('addBtn').textContent='+ 매수 추가';
   $('simHint').textContent=m==='c'?'먼저 파는 가격·수량과 다시 사는 가격·수량을 넣으면 평단을 계산해요. 판 주식은 평단을 바꾸지 않고 수량만 줄여요.':'추가로 살 가격과 수량을 넣으면 바뀐 평단을 계산해요.';
-  buys.forEach(b=>{if(b.pm==='cur'){b.cur=undefined;const v=curPx();if(v)b.p=v}});
+  // 예전 달러 입력 줄은 원화로 바꿔 둔다 (가격은 원화로만 받음)
+  buys.forEach(b=>{if(b.cur==='USD'){const fx=fxOf({fx:$('fx').value},$('code').value),u=num(b.p);b.p=u&&fx?group(String(Math.round(u*fx))):'';b.cur=undefined}if(b.pm==='cur'){const v=curPx();if(v)b.p=v}});
   $('buys').innerHTML=buys.map((b,i)=>{const sl=b.t==='s',cu=!sl&&b.pm==='cur';if(!sl)bn++;
     const ttl=sl?'손절 매도':m==='c'?(nb>1?`${bn}차 매수`:'매수'):`${bn}차 매수`;
     const pmS=sl?'':`<span class="pmseg" role="group" aria-label="매수가 방식"><button type="button" data-pm="${i}" data-v="cur" class="${cu?'on':''}">현재가</button><button type="button" data-pm="${i}" data-v="lim" class="${cu?'':'on'}">지정가</button></span>`;
     const usd=us&&!cu&&b.cur==='USD';
     return `<div class="row">
     <div class="rh"><span class="dot" id="bd${i}"></span><b>${ttl}</b>${!sl&&nb>1?`<button type="button" class="del" data-del="${i}" aria-label="${ttl} 삭제" style="margin-left:auto">✕</button>`:''}</div>
-    <div class="g2"><div><label for="bp${i}">${sl?'매도가':'매수 가격'}${pmS}${usd||(us&&sl&&b.cur==='USD')?` <button type="button" class="curb" data-cur="${i}">$ 달러 → 원화로</button>`:''}</label><input id="bp${i}" data-i="${i}" data-k="p" inputmode="decimal" ${cu?'readonly class="ro"':''} placeholder="${cu?'시세 연결 필요':(usd||(us&&sl&&b.cur==='USD'))?'$0.00':'0원'}"></div>
+    <div class="g2"><div><label for="bp${i}">${sl?'매도가':'매수 가격'}${pmS}</label><input id="bp${i}" data-i="${i}" data-k="p" inputmode="decimal" ${cu?'readonly class="ro"':''} placeholder="${cu?'시세 연결 필요':'0원'}"></div>
     <div><label for="bq${i}">${sl?'매도 수량':'수량'}${sl?`<button type="button" class="allq" data-all="${i}">전량</button>`:''}</label><input id="bq${i}" data-i="${i}" data-k="q" inputmode="decimal" placeholder="0주"></div></div>
     <small class="rinfo" id="ri${i}"></small></div>`}).join('');
   buys.forEach((b,i)=>{b.p=group(b.p);b.q=group(b.q);$('bp'+i).value=b.p;$('bq'+i).value=b.q});
@@ -708,7 +711,7 @@ function calc(){
   $('fees').classList.toggle('open',on);
   let cost=avg*qty,tq=qty,bought=0,sold=0,real=0,altC=cost,altQ=qty,spent=0,proc=0;
   const us=isUS($('code').value),fxNow=fxOf({fx:$('fx').value},$('code').value),uAvg0=us?num($('usdAvg').value):0;let uCost=uAvg0*qty;
-  $('usBox').hidden=!us;$('fxBox').hidden=!buys.some(b=>b.cur==='USD');$('fx').placeholder=qFor($('code').value)?.fx?`${fmt(qFor($('code').value).fx,2)} (실시간)`:'실시간';
+  $('usBox').hidden=!us;$('fxBox').hidden=true;$('fx').placeholder=qFor($('code').value)?.fx?`${fmt(qFor($('code').value).fx,2)} (실시간)`:'실시간';
   buys.forEach((b,i)=>{
     const usdRow=us&&b.cur==='USD',q0=num(b.q),pu=num(b.p),p=usdRow?pu*fxNow:pu,sl=b.t==='s',ri=$('ri'+i);let ok=q0>0&&p>0,msg='',cls='rinfo';
     if(!ok&&(b.p||b.q))msg=usdRow&&pu&&!fxNow?'환율을 알 수 없어요. 실시간 시세를 켜거나 적용 환율을 넣어 주세요':!pu?'가격을 입력해 주세요':'수량을 입력해 주세요';
