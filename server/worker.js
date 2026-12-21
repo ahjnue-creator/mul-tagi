@@ -393,7 +393,7 @@ async function flowNow(m, token, env) {
       const tk = r => { for (const k in r) if (/hour|time|_hms|cntg_hour/.test(k) && r[k]) return String(r[k]); return ''; };
       const o = rows.reduce((m, r) => (!m || tk(r) > tk(m)) ? r : m, null) || {};
       const f = fpick(o, 'frgn'), g = fpick(o, 'orgn'), p = fpick(o, 'prsn');
-      if (f != null && (f || g || p)) return { t: Date.now(), f, o: g, p, src: `${a}/${b2} · ${rows.length}줄${tk(o) ? ' · ' + tk(o) : ''}` };
+      if (f != null && (f || g || p)) { const raw = {}; for (const k in o) if (/ntby_tr_pbmn$/.test(k)) raw[k.replace('_ntby_tr_pbmn', '')] = Math.round(N(o[k]) / 100); return { t: Date.now(), f, o: g, p, raw, src: `${a}/${b2} · ${rows.length}줄${tk(o) ? ' · ' + tk(o) : ''}` }; }
     } catch (e) { lastErr = String(e.message || e); }
     await sleep(60);
   }
