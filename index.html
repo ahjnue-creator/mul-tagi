@@ -136,6 +136,8 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
     <button type="button" class="reset" id="lockChange" style="margin:0">비밀번호·패턴 변경</button>
   </div></div></div>
 </section>
+<p class="sgrp">기기 연동</p>
+<section id="sySec"><div id="syBody"></div></section>
 <p class="sgrp">백업 · 복원</p>
 <section>
   <div class="opt"><div><b>백업 파일 저장</b><small>stock_cal_backup_날짜.txt 파일로 저장 (파일 앱·카톡 등)</small></div><button type="button" class="copy pri" id="bkFile" style="flex:none">저장</button></div>
@@ -521,6 +523,8 @@ html.mono{--mdn:color-mix(in srgb,var(--ink) 45%,var(--card))}
 #vHome.mono .dn,#vHome.mono .item .qp em.dn,#vHome.mono .item small.pl.dn,#vHome.mono .sum .dn,html.mono #vCalc .dn,html.mono #vCalc .chs .dn,html.mono #vIdx .dn,html.mono #vIxD .dn,html.mono .dsS .dn{color:var(--mdn)!important}
 .gtg{display:inline-flex!important;flex-wrap:nowrap;white-space:nowrap;align-items:baseline;gap:6px;padding:0;margin:0;width:auto!important;min-height:0!important;height:auto!important;background:none!important;border:0;font:inherit;color:inherit;cursor:pointer}.gtg>span,.gtg>small{display:inline!important}.gtg svg{align-self:center;color:var(--mute);transform:rotate(180deg);transition:transform .3s cubic-bezier(.3,1.3,.5,1)}.grp.gclosed .gtg svg{transform:none}
 .gwrap{display:grid;grid-template-rows:1fr;transition:grid-template-rows .3s ease}.gwrap>.gcard{min-height:0;overflow:hidden}.grp.gclosed .gwrap{grid-template-rows:0fr}.grp.gclosed .gwrap>.gcard{margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;border-width:0}
+.syin{display:block;width:100%;text-align:left!important;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:12px;margin:0 0 8px}
+.sych{margin:6px 0 12px;padding:12px;border-radius:14px;background:var(--fill);display:flex;flex-direction:column;gap:8px}.sych p{margin:0;font-size:14px;color:var(--ink);line-height:1.5}.sych small{font-size:12px;color:var(--sub);line-height:1.5}.sych .copy{width:100%}
 </style>
 <script>
 {
@@ -568,7 +572,7 @@ function readBackup(t){return (async()=>{t=String(t||'').normalize('NFKC').repla
   body+='==='.slice((body.length+3)%4);
   let d;try{d=JSON.parse(b64d(body))}catch(e){throw `코드가 중간에 잘린 것 같아요 (${body.length}자). 백업에서 다시 복사해 주세요`}
   if(!Array.isArray(d.stocks))throw '종목 정보가 없는 코드예요';return d})()}
-function persist(){if(TOUR)return;try{localStorage.setItem(K2,JSON.stringify(S))}catch(e){}}
+function persist(){if(TOUR)return;try{localStorage.setItem(K2,JSON.stringify(S))}catch(e){}try{syQueue()}catch(e){}}
 const mqW={matches:false};let view='home';
 function save(){const od=cur().d||{};cur().d=Object.assign({},od.hist?{hist:od.hist}:{},fieldsNow());S.opt=optNow();persist();drawChips();if(mqW.matches&&!$('vHome').hidden)renderHome()}
 function load(){
@@ -1474,6 +1478,109 @@ function enterTour(){TOUR=true;S=tourData(S);closeLock();applyStock(cur().d);dra
 $('lkTour').addEventListener('click',enterTour);
 $('tourTag').addEventListener('click',()=>{if(confirm('둘러보기를 끝낼까요?'))location.reload()});
 const FR='mulTagi.setup';function firstRun(){try{if(localStorage.getItem(FR))return false;if(localStorage.getItem(K1)||localStorage.getItem(K2)){localStorage.setItem(FR,'1');return false}return true}catch(e){return false}}
+// ===== 기기 연동 (휴대폰·태블릿) =====
+// 연동 비밀번호로 만든 키로 이 기기 안에서 암호화한 뒤 중계 서버(/sync)에 올린다. 서버는 내용을 볼 수 없다.
+// 합치기 기준: 종목 하나하나 단위. 한쪽만 바뀌면 그 내용으로, 양쪽 다 바뀌면 나중에 서버에 올린 쪽(지금 올리는 이 기기)으로.
+// 삭제는 "삭제됨" 표시로 남기고, 같은 종목의 확정 이력은 양쪽을 합친다.
+const SYK='mulTagi.sync';
+let syTyped=0;document.addEventListener('input',e=>{if(e.isTrusted!==false&&$('vCalc').contains(e.target))syTyped=Date.now()},true);
+let SY=(()=>{try{return JSON.parse(localStorage.getItem(SYK)||'null')||{}}catch(e){return{}}})(),syBusy=false,syTimer=null,syApplying=false,syPend=null;
+const sySave=()=>{try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}};
+const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const syStr=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((m,x)=>(m[x]=v[x],m),{}):v);
+const syH=o=>{if(o==null)return'';const s=syStr(o);let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+s.length.toString(36)};
+async function syDerive(pw){const te=new TextEncoder();
+  const id=[...new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode('mul-tagi-sync-id:'+pw)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:te.encode('mul-tagi-sync-salt-v1'),iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+  return{id,k:b64(await crypto.subtle.exportKey('raw',key))}}
+const syKey=()=>crypto.subtle.importKey('raw',ub64(SY.k),'AES-GCM',false,['encrypt','decrypt']);
+async function syEnc(doc){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await syKey(),new TextEncoder().encode(JSON.stringify(doc)));return b64(iv)+'.'+b64(ct)}
+async function syDec(blob){if(!blob)return{v:1,items:{}};const [a,b]=blob.split('.');const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(a)},await syKey(),ub64(b));return JSON.parse(new TextDecoder().decode(pt))}
+async function syFetch(method,body){const c=liveCfg();if(!c.url||!c.key)throw new Error('시세 연결(중계 서버 주소·접속 코드)을 먼저 설정해 주세요');
+  const r=await fetch(`${c.url}/sync?id=${SY.id}`,{method,headers:{'X-Access-Code':c.key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+  let j={};try{j=await r.json()}catch(e){}if(r.status===409)return{conflict:true,...j};if(!r.ok||!j.ok)throw new Error(j.error||('연동 서버 응답 '+r.status));return j}
+// 지금 이 기기의 데이터를 연동 항목으로
+function syLocal(){const it={};S.stocks.forEach(s=>{it['s:'+s.id]=clone(s)});it.meta={order:S.stocks.map(s=>s.id),accts:S.accts||[]};
+  for(const k in (SY.base||{}))if(k.startsWith('s:')&&!it[k])it[k]={del:1};return it}
+const syHashes=items=>{const o={};for(const k in items)o[k]=syH(items[k]);return o};
+const syDirty=()=>{if(!SY.on)return false;const L=syLocal(),B=SY.base||{};for(const k in L)if(syH(L[k])!==(B[k]||''))return true;return false};
+const syLbl=s=>s&&s.d?(s.d.name||'').trim()||'새 종목':'종목';
+// 세 갈래 합치기: base(마지막으로 서버와 맞춘 상태), L(이 기기), R(서버)
+function syMerge(L,R,B){const out={},got=[],conf=[];const keys=new Set([...Object.keys(L),...Object.keys(R),...Object.keys(B)]);
+  for(const k of keys){const l=L[k],r=R[k],hl=syH(l),hr=syH(r),hb=B[k]||'',lc=hl!==hb,rc=hr!==hb;
+    if(!lc&&rc){if(r!=null)out[k]=r;if(k.startsWith('s:')&&(l||r))got.push({k,l,r})}
+    else if(lc&&rc&&hl!==hr){let v=l;if(k.startsWith('s:')&&l&&r&&!l.del&&!r.del&&(l.d?.hist||r.d?.hist)){const m=new Map();[...(r.d.hist||[]),...(l.d.hist||[])].forEach(h=>m.set(h.at,h));v=clone(l);v.d.hist=[...m.values()].sort((a,b)=>a.at-b.at)}
+      if(v!=null)out[k]=v;if(k.startsWith('s:'))conf.push({k,l,r})}
+    else{const v=l!=null?l:r;if(v!=null)out[k]=v}}
+  return{out,got,conf}}
+// 합친 결과를 화면·저장에 반영
+function syApply(out){const curId=cur()?.id,stocks=[],seen=new Set(),ord=(out.meta&&out.meta.order)||[];
+  for(const id of ord){const s=out['s:'+id];if(s&&!s.del&&!seen.has(id)){stocks.push(s);seen.add(id)}}
+  for(const k in out)if(k.startsWith('s:')){const s=out[k];if(s&&!s.del&&!seen.has(s.id)){stocks.push(s);seen.add(s.id)}}
+  const same=syStr(stocks)===syStr(S.stocks)&&syStr((out.meta&&out.meta.accts)||[])===syStr(S.accts||[]);if(same)return false;
+  syApplying=true;try{S.stocks=stocks.length?stocks:[newStock()];if(out.meta&&out.meta.accts)S.accts=out.meta.accts;
+    let i=S.stocks.findIndex(s=>s.id===curId);const gone=i<0;if(i<0)i=0;S.sel=i;persist();
+    const editing=Date.now()-syTyped<4000;
+    // 입력칸은 항상 현재 종목 값으로 다시 채운다 (그래야 다음 저장 때 다른 종목을 덮어쓰지 않음). 단, 지금 이 종목을 입력하고 있으면 그대로 둔다
+    const calcOn=!$('vCalc').hidden;if(!(calcOn&&editing&&!gone))applyStock(cur().d);drawChips();if(calcOn&&gone)showView('home');
+    if(!$('vHome').hidden||mqW.matches)renderHome()}finally{syApplying=false}return true}
+function syNote(got,conf){const f=v=>v?fmt(num(v),0):'–',ln=[];
+  got.forEach(({l,r})=>{if(!l||l.del){if(r&&!r.del)ln.push(`${syLbl(r)} 추가`);return}if(!r||r.del){ln.push(`${syLbl(l)} 삭제`);return}
+    const a=[];if(l.d.avg!==r.d.avg)a.push(`평단 ${f(l.d.avg)}→${f(r.d.avg)}`);if(l.d.qty!==r.d.qty)a.push(`수량 ${f(l.d.qty)}→${f(r.d.qty)}`);if(syLbl(l)!==syLbl(r))a.push(`이름 ${syLbl(l)}→${syLbl(r)}`);
+    if((r.d.hist||[]).length>(l.d.hist||[]).length)a.push('확정 이력');if(a.length)ln.push(`${syLbl(r)} ${a.join(', ')}`)});
+  const L=NL();let add=0;
+  if(ln.length){L.push({id:'sy'+Date.now(),ic:'🔄',t:'다른 기기에서 바뀐 내용을 받았어요',sub:ln.slice(0,4).join(' · ')+(ln.length>4?` 외 ${ln.length-4}건`:''),at:Date.now(),rd:0});add=1}
+  conf.forEach(({l,r})=>{const s=l&&!l.del?l:r;const o=r&&!r.del?`다른 기기 값: 평단 ${f(r.d.avg)}, 수량 ${f(r.d.qty)}`:'다른 기기에서는 삭제했었어요';
+    L.push({id:'syc'+Date.now()+Math.random().toString(36).slice(2,5),ic:'⚠️',t:`${syLbl(s)}: 두 기기에서 함께 고쳐 이 기기 내용으로 맞췄어요`,sub:o,at:Date.now(),rd:0});add=1});
+  if(add){NLs(L);renderNotes()}}
+async function syncNow(force){if(!SY.on||TOUR)return;if(syBusy){syPend=true;return}syBusy=true;clearTimeout(syTimer);
+  try{if(!$('vCalc').hidden){syApplying=true;try{save()}finally{syApplying=false}}
+    let r=await syFetch('GET');
+    if(r.ver===SY.ver&&!syDirty()){SY.at=Date.now();SY.err='';sySave();return}
+    let R=(await syDec(r.blob)).items||{},B=SY.base||{},got=[],conf=[];
+    for(let n=0;n<4;n++){const m=syMerge(syLocal(),R,B);got.push(...m.got);conf.push(...m.conf);syApply(m.out);
+      if(syH(m.out)===syH(R)){SY.ver=r.ver;SY.base=syHashes(R);break}
+      const p=await syFetch('POST',{base:r.ver,blob:await syEnc({v:1,items:m.out})});
+      if(!p.conflict){SY.ver=p.ver;SY.base=syHashes(m.out);break}
+      B=syHashes(R);r=p;R=(await syDec(p.blob)).items||{}}
+    syNote(got,conf);SY.at=Date.now();SY.err='';sySave()}
+  catch(e){SY.err=String(e&&e.message||e);sySave()}
+  finally{syBusy=false;syUI();if(syPend){syPend=false;setTimeout(syncNow,300)}}}
+function syQueue(){if(!SY.on||syApplying||TOUR)return;clearTimeout(syTimer);syTimer=setTimeout(syncNow,2500)}
+// 설정 화면
+function syUI(){const el=$('syBody');if(!el)return;
+  if(!SY.on){el.innerHTML=`<p class="hint" style="margin:4px 0 10px">휴대폰과 태블릿에 <b>같은 연동 비밀번호</b>를 넣으면 종목·평단·확정 이력이 자동으로 맞춰져요. 데이터는 이 기기에서 암호화한 뒤 중계 서버에 저장돼서 서버에서는 내용을 볼 수 없어요. 비밀번호를 잊으면 서버의 연동 데이터는 되살릴 수 없으니 따로 적어 두세요.</p>
+    <input type="password" id="syPw" class="syin" placeholder="연동 비밀번호 (8자 이상)" autocomplete="new-password">
+    <input type="password" id="syPw2" class="syin" placeholder="한 번 더 입력" autocomplete="new-password">
+    <button type="button" class="copy pri" id="syOn" style="width:100%;margin:6px 0 4px">연동 시작</button><p class="hint" id="syMsg" style="margin:6px 0 10px"></p>`;return}
+  el.innerHTML=`<div class="opt" style="border-top:0"><div><b>연동 중</b><small id="syStat">${SY.err?`<span style="color:var(--up)">오류: ${esc(SY.err)}</span>`:SY.at?`마지막 연동 ${hm(SY.at)} · 버전 ${SY.ver||0}`:'처음 연동하는 중…'}</small></div><div style="display:flex;gap:6px;flex:none"><button type="button" class="copy" id="syNowB">지금 연동</button><button type="button" class="copy" id="syOff">끄기</button></div></div>
+    <p class="hint" style="margin:0 0 12px">잠금 비밀번호, 화면 설정, 시세 연결 정보는 기기마다 따로예요.</p>`}
+async function syStart(){const a=$('syPw').value,b=$('syPw2').value,msg=t=>{$('syMsg').textContent=t};
+  if(a.length<8)return msg('8자 이상으로 정해 주세요');if(a!==b)return msg('두 비밀번호가 달라요');
+  const c=liveCfg();if(!c.url||!c.key)return msg('위의 시세 연결(중계 서버 주소·접속 코드)을 먼저 설정해 주세요');
+  $('syOn').disabled=true;msg('비밀번호로 암호화 키를 만드는 중…');
+  try{save();const d=await syDerive(a);SY={on:false,id:d.id,k:d.k,ver:0,base:{}};
+    const r=await syFetch('GET');const R=(await syDec(r.blob)).items||{};
+    const rs=Object.values(R).filter(x=>x&&x.id&&!x.del&&!isBlank(x)).length,ls=S.stocks.filter(x=>!isBlank(x)).length;
+    if(r.ver>0&&rs&&!ls){syPend0={r,R};msg('');await syChoose('srv');return}
+    if(r.ver>0&&rs&&ls){$('syBody').insertAdjacentHTML('beforeend',`<div class="sych"><p><b>이미 연동된 종목 ${rs}개가 있어요.</b><br>이 기기의 종목 ${ls}개를 어떻게 할까요?</p><button type="button" class="copy pri" data-sych="srv">서버 데이터로 맞추기 (추천)</button><button type="button" class="copy" data-sych="mrg">두 기기 종목 합치기</button><small>합치면 같은 종목이 두 줄로 보일 수 있어요. 맞추기 전에 이 기기 데이터는 자동으로 따로 보관해 둬요.</small></div>`);
+      msg('');syPend0={r,R};return}
+    try{localStorage.setItem('mulTagi.presync',JSON.stringify(S))}catch(e){}
+    SY.on=true;SY.ver=r.ver;SY.base={};sySave();msg('');syUI();await syncNow(true);toast('기기 연동을 시작했어요')}
+  catch(e){msg('연동하지 못했어요: '+(e&&e.message||e));SY={};sySave()}finally{const o=$('syOn');if(o)o.disabled=false}}
+let syPend0=null;
+async function syChoose(how){if(!syPend0)return;const {r,R}=syPend0;syPend0=null;document.querySelector('.sych')?.remove();try{localStorage.setItem('mulTagi.presync',JSON.stringify(S))}catch(e){}
+  SY.on=true;SY.ver=r.ver;
+  if(how==='srv'){syApply(R);SY.base=syHashes(R)}else SY.base={};
+  sySave();syUI();await syncNow(true);toast(how==='srv'?'서버 데이터로 맞췄어요':'두 기기 종목을 합쳤어요')}
+document.addEventListener('click',e=>{const t=e.target;if(t.closest('#syOn'))syStart();else if(t.closest('#syNowB'))syncNow(true);
+  else if(t.closest('#syOff')){if(confirm('이 기기의 연동을 끌까요? 이 기기 데이터는 그대로 남아요.')){SY={};sySave();syUI()}}
+  else{const c=t.closest('[data-sych]');if(c)syChoose(c.dataset.sych)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+setInterval(()=>{if(!document.hidden)syncNow()},30000);
+syUI();setTimeout(syncNow,1500);
 window.claude?.hot?.snapshot(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

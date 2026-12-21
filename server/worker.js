@@ -26,8 +26,8 @@ function cors(origin, env) {
   const ok = list.includes(origin);
   return {
     'Access-Control-Allow-Origin': ok ? origin : list[0],
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'X-Access-Code',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'X-Access-Code, Content-Type',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin',
   };
@@ -449,17 +449,47 @@ async function withRetry(fn) {
   return r;
 }
 
+// 기기 연동 저장소 (연동 ID마다 하나). 암호문(blob)과 버전 번호만 저장한다
+export class SyncStore {
+  constructor(state) { this.state = state; }
+  async fetch(req) {
+    const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json' } });
+    const cur = (await this.state.storage.get('doc')) || { ver: 0, blob: '', at: 0 };
+    if (req.method === 'GET') return J({ ok: true, ver: cur.ver, blob: cur.blob, at: cur.at });
+    let b; try { b = await req.json(); } catch (e) { return J({ ok: false, error: '잘못된 요청' }, 400); }
+    if (typeof b.blob !== 'string' || b.blob.length > 1500000) return J({ ok: false, error: '데이터가 너무 크거나 형식이 달라요' }, 400);
+    // 다른 기기가 먼저 올렸으면 거절하고 최신본을 돌려준다 (앱이 합친 뒤 다시 올림)
+    if (b.base !== cur.ver) return J({ ok: false, conflict: true, ver: cur.ver, blob: cur.blob, at: cur.at }, 409);
+    const doc = { ver: cur.ver + 1, blob: b.blob, at: Date.now() };
+    await this.state.storage.put('doc', doc);
+    return J({ ok: true, ver: doc.ver, at: doc.at });
+  }
+}
+
 export default {
   async scheduled(ev, env, ctx) { ctx.waitUntil(sampleFlow(env, ctx)); },
   async fetch(req, env, ctx) {
     const origin = req.headers.get('Origin') || '';
     const h = cors(origin, env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
-    if (req.method !== 'GET') return json({ ok: false, error: '허용되지 않은 요청' }, 405, h);
-
     const url = new URL(req.url);
+    // POST는 기기 연동(/sync) 저장에만 허용. 한투 쪽으로는 여전히 조회만 한다
+    if (req.method !== 'GET' && !(req.method === 'POST' && url.pathname === '/sync')) return json({ ok: false, error: '허용되지 않은 요청' }, 405, h);
+
     const code = req.headers.get('X-Access-Code') || '';
     if (!env.ACCESS_CODE || code !== env.ACCESS_CODE) return json({ ok: false, error: '접속 코드가 맞지 않아요' }, 401, h);
+
+    // 기기 연동: 앱이 연동 비밀번호로 암호화한 데이터만 보관한다 (서버는 내용을 볼 수 없음)
+    if (url.pathname === '/sync') {
+      const id = url.searchParams.get('id') || '';
+      if (!/^[0-9a-f]{64}$/.test(id)) return json({ ok: false, error: '연동 ID가 올바르지 않아요' }, 400, h);
+      if (!env.SYNC) return json({ ok: false, error: '서버에 연동 저장소가 설정되지 않았어요' }, 500, h);
+      try {
+        const stub = env.SYNC.get(env.SYNC.idFromName(id));
+        const r = await stub.fetch('https://sync/doc', { method: req.method, headers: { 'Content-Type': 'application/json' }, body: req.method === 'POST' ? await req.text() : undefined });
+        return new Response(r.body, { status: r.status, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+      } catch (e) { return json({ ok: false, error: '연동 저장소 오류: ' + String(e.message || e) }, 502, h); }
+    }
     if (!env.APP_KEY || !env.APP_SECRET) return json({ ok: false, error: '서버에 앱키·앱시크릿이 설정되지 않았어요' }, 500, h);
 
     if (url.pathname === '/ping') return json({ ok: true, t: Date.now() }, 200, h);
