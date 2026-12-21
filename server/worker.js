@@ -276,6 +276,36 @@ async function oneIndex([key, name, kind, iscd], token, env) {
 }
 const IXMAP = Object.fromEntries(IDX.map(d => [d[0], d]));
 const pick = (r, suf) => { for (const k in r) if (k.endsWith(suf) && N(r[k])) return N(r[k]); return 0; };
+// 국내 지수 하루치: 한 번에 102개까지만 와서, 5분봉(하루 전체)과 1분봉(최근 102분)을 합친다
+async function krIdxDay(iscd, token, env) {
+  const get = h => kisGet('/uapi/domestic-stock/v1/quotations/inquire-time-indexchartprice', 'FHKUP03500200', { FID_COND_MRKT_DIV_CODE: 'U', FID_ETC_CLS_CODE: '0', FID_INPUT_ISCD: iscd, FID_INPUT_HOUR_1: h, FID_PW_DATA_INCU_YN: 'Y' }, token, env);
+  const conv = b => (b.output2 || []).filter(r => r && r.stck_bsop_date && r.stck_cntg_hour).map(r => ({ t: r.stck_bsop_date + String(r.stck_cntg_hour).slice(0, 4), c: pick(r, 'prpr') })).filter(p => p.c > 0);
+  const one = conv(await get('60'));
+  let five = [];
+  try { await sleep(80); five = conv(await get('300')); } catch (e) {}
+  const day = [...one, ...five].reduce((m, p) => p.t.slice(0, 8) > m ? p.t.slice(0, 8) : m, '');
+  const first1 = one.filter(p => p.t.slice(0, 8) === day).reduce((m, p) => p.t < m ? p.t : m, '99999999999999');
+  const m = new Map();
+  for (const p of five) if (p.t.slice(0, 8) === day && p.t < first1) m.set(p.t, p);
+  for (const p of one) if (p.t.slice(0, 8) === day) m.set(p.t, p);
+  return [...m.values()].sort((a, b) => a.t < b.t ? -1 : 1);
+}
+// 미국 지수 하루치: 지수 분봉은 장 초반 102개만 와서, 같은 지수를 따르는 ETF의 5분봉 모양을 지수 값에 맞춰 쓴다
+const US_PROXY = { nasdaq: ['NAS', 'QQQ'], sp500: ['AMS', 'SPY'], dow: ['AMS', 'DIA'], sox: ['NAS', 'SOXX'] };
+async function usIdxProxy(key, token, env) {
+  const [excd, sym] = US_PROXY[key];
+  const b = await kisGet('/uapi/overseas-price/v1/quotations/inquire-time-itemchartprice', 'HHDFS76950200', { AUTH: '', EXCD: excd, SYMB: sym, NMIN: '5', PINC: '1', NEXT: '', NREC: '120', FILL: '', KEYB: '' }, token, env);
+  let rows = (b.output2 || []).filter(o => o && o.kymd && o.khms && N(o.last)).map(o => ({ t: o.kymd + o.khms.slice(0, 4), c: N(o.last) }));
+  if (!rows.length) return [];
+  const mins = t => Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(8, 10), +t.slice(10, 12)) / 60000;
+  const last = rows.reduce((m, p) => p.t > m ? p.t : m, '');
+  rows = rows.filter(p => mins(last) - mins(p.t) <= 7 * 60).sort((a, b) => a.t < b.t ? -1 : 1);
+  // 마지막 값을 지수 현재값에 맞춰 비율로 환산
+  await sleep(80);
+  const q = await oneIndex(IXMAP[key], token, env);
+  const k = q && q.price && rows.length ? q.price / rows[rows.length - 1].c : 1;
+  return rows.map(p => ({ t: p.t, c: +(p.c * k).toFixed(2) }));
+}
 // 해외 지수 분봉: 다우(.DJI)처럼 분봉 코드가 다를 수 있어 몇 가지를 차례로 시도
 async function usIdxMin(kind, iscd, token, env) {
   const alt = { '.DJI': ['.DJI', 'DJI', '.DJIA'] }[iscd] || [iscd];
@@ -294,9 +324,9 @@ async function idxChart(key, t, token, env) {
   const d = IXMAP[key]; if (!d) throw new Error('없는 지수예요');
   const kind = d[2], iscd = d[3];
   if (t === '1m') {
-    const b = kind === 'kr'
-      ? await kisGet('/uapi/domestic-stock/v1/quotations/inquire-time-indexchartprice', 'FHKUP03500200', { FID_COND_MRKT_DIV_CODE: 'U', FID_ETC_CLS_CODE: '0', FID_INPUT_ISCD: iscd, FID_INPUT_HOUR_1: '60', FID_PW_DATA_INCU_YN: 'Y' }, token, env)
-      : await usIdxMin(kind, iscd, token, env);
+    if (kind === 'N' && US_PROXY[key]) return usIdxProxy(key, token, env);
+    if (kind === 'kr') return krIdxDay(iscd, token, env);
+    const b = await usIdxMin(kind, iscd, token, env);
     let rows = (b.output2 || []).filter(r => r && r.stck_bsop_date && r.stck_cntg_hour).map(r => ({ t: r.stck_bsop_date + String(r.stck_cntg_hour).slice(0, 4), o: pick(r, 'oprc'), h: pick(r, 'hgpr'), l: pick(r, 'lwpr'), c: pick(r, 'prpr'), v: N(r.cntg_vol || r.acml_vol) })).filter(p => p.c > 0);
     const last = rows.reduce((m, p) => p.t.slice(0, 8) > m ? p.t.slice(0, 8) : m, '');
     rows = rows.filter(p => p.t.slice(0, 8) === last);
