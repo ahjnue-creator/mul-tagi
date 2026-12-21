@@ -515,6 +515,10 @@ select{width:100%;font:600 16px Pretendard,-apple-system,sans-serif;padding:13px
   .big{font-size:46px}
 }
 
+/* 무채색에서도 상승은 진하게, 하락은 옅은 회색으로 구분 */
+html.mono{--mdn:color-mix(in srgb,var(--ink) 45%,var(--card))}
+#vHome.mono .up,#vHome.mono .item .qp em.up,#vHome.mono .item small.pl.up,#vHome.mono .sum .up,html.mono #vCalc .up,html.mono #vCalc .chs .up,html.mono #vIdx .up,html.mono #vIxD .up,html.mono .dsS .up{color:var(--ink)!important}
+#vHome.mono .dn,#vHome.mono .item .qp em.dn,#vHome.mono .item small.pl.dn,#vHome.mono .sum .dn,html.mono #vCalc .dn,html.mono #vCalc .chs .dn,html.mono #vIdx .dn,html.mono #vIxD .dn,html.mono .dsS .dn{color:var(--mdn)!important}
 </style>
 <script>
 {
