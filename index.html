@@ -1081,8 +1081,8 @@ async function poll(){
   clearTimeout(qTimer);const c=liveCfg();
   if(!c.on){renderLive();return}
   if(qBusy){qTimer=setTimeout(poll,150);return}
-  const t0=Date.now(),onCalc=!$('vCalc').hidden,curC=onCalc?resolveCode($('code').value):'',full=!curC||t0-qFull>=2500;
-  const codes=full?[...new Set(S.stocks.map(s=>resolveCode(s.d.code)).filter(Boolean))]:[curC];if(full)qFull=t0;qBusy=true;
+  const t0=Date.now(),onCalc=!$('vCalc').hidden,onHome=!$('vHome').hidden,curC=onCalc?resolveCode($('code').value):'',gap=curC?5000:onHome?1500:3000,full=t0-qFull>=gap;if(!curC&&!full){qTimer=setTimeout(poll,Math.min(500,gap-(t0-qFull)));return}
+  const codes=full?[...new Set([curC,...S.stocks.map(s=>resolveCode(s.d.code))].filter(Boolean))]:[curC];if(full)qFull=t0;qBusy=true;
   // 서버는 한 번에 20개까지만 조회하므로, 20개가 넘으면 나눠서 차례로 요청 (지금 보는 종목은 매번 포함)
   let ask=codes;if(codes.length>20){const now=resolveCode($('code').value),rest=codes.filter(x=>x!==now),n=now&&codes.includes(now)?19:20,k=Math.ceil(rest.length/n);qPage=(qPage+1)%k;ask=rest.slice(qPage*n,qPage*n+n);if(n===19)ask.unshift(now)}
   if(c.url&&c.key&&codes.length&&!document.hidden){
@@ -1092,7 +1092,7 @@ async function poll(){
   }else if(!c.url||!c.key)qErr='서버 주소와 접속 코드를 넣어 주세요';else if(!codes.length)qErr='종목코드를 넣은 종목이 없어요';
   qBusy=false;
   if(!$('vCalc').hidden&&isUS($('code').value)&&!document.activeElement?.closest?.('#buys'))calc();else renderLive();if(!$('vHome').hidden&&!touchBusy()) renderHome();if(!$('vCalc').hidden)loadChart();
-  qBusy=false;qTimer=setTimeout(poll,Math.max(80,(curC?400:1000)-(Date.now()-t0)));
+  qBusy=false;qTimer=setTimeout(poll,Math.max(80,(curC?500:Math.min(500,gap))-(Date.now()-t0)));
 }
 { // 스크롤하면 작아지는 제목 + 아래로 당겨 새로고침
   const tb=$('tbar'),hd=document.querySelector('.hhead>div:first-child');

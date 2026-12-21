@@ -128,7 +128,7 @@ async function kisGet(path, tr, params, token, env) {
     const b = await r.json().catch(() => ({}));
     if (b.rt_cd === '0') return b;
     if (!/EGW00201|초당/.test(`${b.msg_cd} ${b.msg1}`)) throw new Error(b.msg1 || `HTTP ${r.status}`);
-    await sleep(300 + i * 300);
+    await sleep(200 + i * 300);
   }
   throw new Error('조회가 너무 많아요. 잠시 뒤 다시 시도해 주세요');
 }
@@ -371,7 +371,7 @@ async function indices(token, env, ctx) {
 async function withRetry(fn) {
   let r = await fn();
   for (let i = 0; i < 2 && r.error && /EGW00201|초당/.test(`${r.code} ${r.error}`); i++) {
-    await sleep(300 + i * 300);
+    await sleep(200 + i * 300);
     r = await fn();
   }
   return r;
@@ -444,9 +444,9 @@ export default {
       const token = await getToken(env, ctx);
       const tk = Date.now() - t0;
       const items = {};
-      // 동시에 조회하되 시작 시각을 40ms씩 어긋나게 해서 초당 호출 제한(실전 20건)을 넘지 않게 한다
+      // 동시에 조회하되 시작 시각을 70ms씩 어긋나게 해서 초당 호출 제한을 넘지 않게 한다
       await Promise.all(codes.map(async (c, i) => {
-        if (i) await sleep(i * 40);
+        if (i) await sleep(i * 70);
         items[c] = await withRetry(() => c.includes(':') ? overseas(...c.split(':'), token, env) : price(c, token, env));
       }));
       return json({ ok: true, t: Date.now(), items, ms: Date.now() - t0, tk, colo: (req.cf && req.cf.colo) || '' }, 200, h);
