@@ -883,7 +883,9 @@ addEventListener('resize',()=>fitSumx());
 const MSP={at:{},busy:0};
 function mspOn(){return liveCfg().on}
 function mspSvg(code){if(!code)return'';const b=CH.data['1m:'+code],q=qFor(code);let pts=b&&b.ok&&Array.isArray(b.pts)?b.pts.filter(p=>p&&p.c>0):[];
-  if(pts.length){const d=String(pts[pts.length-1].t).slice(0,8);pts=pts.filter(p=>String(p.t).slice(0,8)===d)}
+  if(pts.length){const d=String(pts[pts.length-1].t).slice(0,8);pts=pts.filter(p=>String(p.t).slice(0,8)===d);
+    // 국내장 시작 전후(08:00~09:05)에 오늘 봉이 없으면 어제 차트를 오늘 것처럼 보여주지 않는다 (넥스트장 미거래 종목은 9시부터)
+    const n=kstNow(),m=n.getUTCHours()*60+n.getUTCMinutes();if(!code.includes(':')&&marketOpen()&&m<545&&d!==n.toISOString().slice(0,10).replace(/-/g,''))pts=[]}
   let a=pts.map(p=>+p.c);if(q&&!q.error&&q.price>0&&a.length)a.push(+q.price);
   if(a.length<2)return'<svg viewBox="0 0 48 30" aria-hidden="true"><line x1="2" y1="15" x2="46" y2="15" class="mz"/></svg>';
   const pc=q&&!q.error&&q.diff!=null?q.price-q.diff:a[0];if(a.length>160){const k=a.length/160,b2=[];for(let i=0;i<160;i++)b2.push(a[Math.floor(i*k)]);b2.push(a[a.length-1]);a=b2}
