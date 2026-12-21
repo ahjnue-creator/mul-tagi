@@ -899,10 +899,13 @@ function ixSess(k,ts){const mn=t=>+t.slice(8,10)*60+ +t.slice(10,12),f=mn(ts[0])
   if(k==='kospi'||k==='kosdaq'){o=540;sp=390}
   else if(k==='usdkrw'){o=540;sp=1020}
   else{const c=[570,1350,1410,810,870].find(x=>Math.abs(f-x)<=40);o=c!=null?c:Math.floor(f/30)*30;sp=390}
-  const d0=ts[0].slice(0,8),X=t=>(t.slice(0,8)!==d0?1440:0)+mn(t)-o;const last=X(ts[ts.length-1]);if(last>sp)sp=last;let sh=0;
+  const d0=ts[0].slice(0,8),X=t=>(t.slice(0,8)!==d0?1440:0)+mn(t)-o;const last=X(ts[ts.length-1]);if(last>sp&&k!=='kospi'&&k!=='kosdaq')sp=last;let sh=0;
   if(o===810||o===870)sh=540;else if(o===570){try{const ny=+new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date(Date.UTC(+d0.slice(0,4),+d0.slice(4,6)-1,+d0.slice(6,8),17)));sh=(9+17-ny)*60}catch(e){}}
   return{o,sp,X,sh}}
-function ixSparkT(k,pts,up,ref,live){const ts=pts.map(p=>String(p.t)),S=ixSess(k,ts);if(!S)return null;
+function ixSparkT(k,pts,up,ref,live){
+  // 국내 지수는 정규장 마감(15:30)까지만: 그 뒤에 오는 같은 값 봉은 버려서 그래프가 더 움직이지 않게
+  if(k==='kospi'||k==='kosdaq'){const d=String(pts[pts.length-1]?.t||'').slice(0,8);pts=pts.filter(p=>{const t=String(p.t);return t.slice(0,8)!==d||t.slice(8,12)<='1530'});if(pts.length<2)return null}
+  const ts=pts.map(p=>String(p.t)),S=ixSess(k,ts);if(!S)return null;
   const a=pts.map(p=>+p.c),lo=Math.min(...a,ref??Infinity),hi=Math.max(...a,ref??-Infinity),r=hi-lo||1,Y=v=>(30-(v-lo)/r*26),xs=ts.map(t=>Math.max(0,Math.min(100,S.X(t)/S.sp*100)));
   const fr=xs[xs.length-1],old=IXA[k]??0;IXA[k]=fr;const col=up?'var(--up)':'var(--dn)',yl=Y(a[a.length-1]);
   const pl=xs.map((x,i)=>`${x.toFixed(2)},${Y(a[i]).toFixed(1)}`).join(' '),dur=old===fr?0:old?.9:1.4;
