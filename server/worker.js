@@ -295,7 +295,14 @@ const US_PROXY = { nasdaq: ['NAS', 'QQQ'], sp500: ['AMS', 'SPY'], dow: ['AMS', '
 async function usIdxProxy(key, token, env) {
   const [excd, sym] = US_PROXY[key];
   // 주간거래(한국 낮)·프리/애프터 봉은 빼고 정규장(한국 시간 22:30~06:00 사이) 봉만 쓴다
-  const reg = t => { const m = +t.slice(8, 10) * 60 + +t.slice(10, 12); return m >= 1350 || m <= 360; };
+  // 정규장 = 뉴욕 09:30~16:00. 서머타임 여부에 따라 한국 시간 시작이 23:30(겨울) 또는 22:30(여름)
+  const etOff = d => { try { return 17 - +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), 17))); } catch (e) { return 5; } };
+  const reg = t => {
+    const m = +t.slice(8, 10) * 60 + +t.slice(10, 12);
+    const sd = m >= 720 ? t.slice(0, 8) : ymd(new Date(Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8)) - 86400e3));
+    const open = (570 + (9 + etOff(sd)) * 60) % 1440, since = (m - open + 1440) % 1440;
+    return since <= 390;
+  };
   const mins = t => Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(8, 10), +t.slice(10, 12)) / 60000;
   const all = new Map(); let next = '', keyb = '';
   for (let i = 0; i < 4; i++) {
