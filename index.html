@@ -870,11 +870,11 @@ try{history.scrollRestoration='manual'}catch(e){}
 }
 // 주요지수
 // 하루 흐름(분봉)은 저장해 두었다가 앱을 열자마자 보여 준다 (한 달 그래프가 먼저 보이지 않게)
-const IXD=(()=>{try{const v=JSON.parse(localStorage.getItem('mulTagi.ixd')||'{}');for(const k in v)v[k].at=0;return v}catch(e){return{}}})(),IXF={};let ixdBusy=false;
+const IXD=(()=>{try{const v=JSON.parse(localStorage.getItem('mulTagi.ixd')||'{}');for(const k in v)v[k].at=0;return v}catch(e){return{}}})(),IXF={};let ixdBusy=false;const IXM={};
 async function loadIxDay(){const c=liveCfg();if(!c.on||!c.url||!c.key||ixdBusy)return;ixdBusy=true;
   const keys=IXG.flatMap(([,k])=>k).filter(k=>!(IXD[k]&&Date.now()-IXD[k].at<60000));
   await Promise.all(keys.map(async(k,i)=>{await new Promise(r=>setTimeout(r,i*120));
-    try{const r=await fetch(`${c.url}/chart?code=IX:${k.toUpperCase()}&t=1m`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok&&Array.isArray(b.pts)){const pts=b.pts.filter(p=>p&&p.c>0);if(pts.length>=5){IXD[k]={pts,at:Date.now()};delete IXF[k]}else if(!IXD[k])IXF[k]=1}else if(!IXD[k])IXF[k]=1}catch(e){if(!IXD[k])IXF[k]=1}
+    try{const r=await fetch(`${c.url}/chart?code=IX:${k.toUpperCase()}&t=1m`,{headers:{'X-Access-Code':c.key}});const b=await r.json();IXM[k]=b.ok&&Array.isArray(b.pts)?{n:b.pts.length,f:b.pts[0]&&String(b.pts[0].t),l:b.pts.length?String(b.pts[b.pts.length-1].t):''}:{err:b.error||'응답 없음'};if(b.ok&&Array.isArray(b.pts)){const pts=b.pts.filter(p=>p&&p.c>0);if(pts.length>=5){IXD[k]={pts,at:Date.now()};delete IXF[k]}else if(!IXD[k])IXF[k]=1}else if(!IXD[k])IXF[k]=1}catch(e){if(!IXD[k])IXF[k]=1}
     if(view==='idx')renderIdx()}));
   try{const o={};for(const k in IXD)o[k]={pts:IXD[k].pts.slice(-800)};localStorage.setItem('mulTagi.ixd',JSON.stringify(o))}catch(e){}
   ixdBusy=false}
@@ -889,10 +889,10 @@ function ixSpark(a,up,ref){if(!a||a.length<2)return'';const lo=Math.min(...a,ref
 const IXA={};
 function ixSess(k,ts){const mn=t=>+t.slice(8,10)*60+ +t.slice(10,12),f=mn(ts[0]);let o,sp;
   if(k==='kospi'||k==='kosdaq'){o=540;sp=390}
-  else if(k==='usdkrw'){if(Math.abs(f-540)>40)return null;o=540;sp=1020}
-  else{const c=[570,1350,1410].find(x=>Math.abs(f-x)<=40);o=c!=null?c:Math.floor(f/30)*30;sp=390}
+  else if(k==='usdkrw'){if(Math.abs(f-540)<=40){o=540;sp=1020}else{o=f;sp=1}}
+  else{const c=[570,1350,1410,810,870].find(x=>Math.abs(f-x)<=40);o=c!=null?c:Math.floor(f/30)*30;sp=390}
   const d0=ts[0].slice(0,8),X=t=>(t.slice(0,8)!==d0?1440:0)+mn(t)-o;const last=X(ts[ts.length-1]);if(last>sp)sp=last;let sh=0;
-  if(o===570){try{const ny=+new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date(Date.UTC(+d0.slice(0,4),+d0.slice(4,6)-1,+d0.slice(6,8),17)));sh=(9+17-ny)*60}catch(e){}}
+  if(o===810||o===870)sh=540;else if(o===570){try{const ny=+new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date(Date.UTC(+d0.slice(0,4),+d0.slice(4,6)-1,+d0.slice(6,8),17)));sh=(9+17-ny)*60}catch(e){}}
   return{o,sp,X,sh}}
 function ixSparkT(k,pts,up,ref,live){const ts=pts.map(p=>String(p.t)),S=ixSess(k,ts);if(!S)return null;
   const a=pts.map(p=>+p.c),lo=Math.min(...a,ref??Infinity),hi=Math.max(...a,ref??-Infinity),r=hi-lo||1,Y=v=>(30-(v-lo)/r*26),xs=ts.map(t=>Math.max(0,Math.min(100,S.X(t)/S.sp*100)));
@@ -914,7 +914,7 @@ function renderIdx(){const box=$('ixBody');if(!box)return;const c=liveCfg();
     if(sk)return `<div class="ixc"><span class="sk" style="width:60px;height:13px"></span><b><span class="sk" style="width:110px;height:22px"></span></b><small><span class="sk" style="width:90px;height:12px"></span></small><span class="sk" style="display:block;width:100%;height:30px;margin-top:8px"></span></div>`;
     if(!x||x.error||!x.price)return `<div class="ixc"><span>${esc(x?.name||k)}</span><b>–</b><div class="ixe">받지 못했어요</div></div>`;
     const up=x.diff>0,dn=x.diff<0,cl=up?'up':dn?'dn':'',ar=up?'▲':dn?'▼':'',day=IXD[k]?.pts?.length>=5;let sp,sd,ref=null;if(day){let a=IXD[k].pts;const st=Math.ceil(a.length/90);if(st>1)a=a.filter((_,i)=>i%st===0||i===a.length-1);sp=a.map(p=>+p.c);sd=a.map(p=>String(p.t));ref=x.price-x.diff}else{sp=(x.spark||[]).slice(-22);sd=(x.sd||[]).slice(-22);if(sp.length&&Math.abs(sp[sp.length-1]-x.price)>1e-9){sp.push(x.price);sd.push('')}}
-    return `<div class="ixc" data-ix="${k}" role="button" tabindex="0"><span>${esc(x.name)}</span><b class="${cl}">${f2(x.price)}${k==='usdkrw'?'원':''}</b><small class="${cl}">${ar}${f2(Math.abs(x.diff))} (${x.rate>0?'+':''}${(+x.rate||0).toFixed(2)}%)</small>${(day&&ixSparkT(k,IXD[k].pts,x.diff>=0,ref,ixLive(k)))||(!IXF[k]?ixPh(k):ixSpark(sp,x.diff>=0,ref)+ixDates(sd,sp.length))}</div>`}).join('')}</div>`).join('')+`<p class="ixn">${ixErr?esc(ixErr):IX?`작은 그래프는 ${Object.keys(IXF).length?'하루 흐름(일부는 최근 한 달) · 점선은 전일 종가':'하루 흐름 · 점선은 전일 종가'} · ${hm(IX.t)} 기준`:''}</p>`}
+    return `<div class="ixc" data-ix="${k}" role="button" tabindex="0"><span>${esc(x.name)}</span><b class="${cl}">${f2(x.price)}${k==='usdkrw'?'원':''}</b><small class="${cl}">${ar}${f2(Math.abs(x.diff))} (${x.rate>0?'+':''}${(+x.rate||0).toFixed(2)}%)</small>${(day&&ixSparkT(k,IXD[k].pts,x.diff>=0,ref,ixLive(k)))||(!day&&!IXF[k]?ixPh(k):ixSpark(sp,x.diff>=0,ref)+ixDates(sd,sp.length))}</div>`}).join('')}</div>`).join('')+`<p class="ixn">${ixErr?esc(ixErr):IX?`작은 그래프는 ${Object.keys(IXF).length?'하루 흐름(일부는 최근 한 달) · 점선은 전일 종가':'하루 흐름 · 점선은 전일 종가'} · ${hm(IX.t)} 기준`:''}</p>`}
 async function loadIdx(){renderIdx();clearTimeout(ixTimer);const c=liveCfg();if(!c.on||!c.url||!c.key||ixBusy)return;ixBusy=true;
   try{const r=await fetch(`${c.url}/index`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok){IX=b;ixErr='';try{localStorage.setItem('mulTagi.idx',JSON.stringify(b))}catch(e){}}else ixErr=b.error||'지수를 받지 못했어요'}catch(e){ixErr='중계 서버에 연결하지 못했어요'}
   ixBusy=false;if(view==='idx'||view==='ixd'){renderIdx();renderIxD();ixTimer=setTimeout(loadIdx,30000)}if(view==='idx')loadIxDay()}
@@ -1092,7 +1092,7 @@ const liveCfg=()=>({on:$('liveOn').checked,url:$('liveUrl').value.trim().replace
 const hm=t=>{const d=new Date(t+9*3600e3);return [d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()].map(x=>String(x).padStart(2,'0')).join(':')};
 const QD=[];function qDiag(rt,b,n){QD.push({at:Date.now(),rt,ms:b&&b.ms,tk:b&&b.tk,ok:!!(b&&b.ok),n,colo:b&&b.colo,er:b&&!b.ok?b.error:Object.values((b&&b.items)||{}).map(v=>v&&v.error).find(Boolean)});while(QD.length&&Date.now()-QD[0].at>60000)QD.shift();
   const el=$('qDiag');if(!el||$('vSet').hidden)return;const L=QD[QD.length-1],ok=QD.filter(x=>x.ok),av=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0,sp=Math.max(1,(Date.now()-QD[0].at)/1000);
-  el.hidden=false;el.innerHTML=`<b>시세 진단 (최근 1분)</b><span>갱신 ${ok.length}번 · ${(ok.length/sp*60/60).toFixed(1)}번/초</span><span>한 번 왕복 ${av(ok.map(x=>x.rt))}ms (최근 ${Math.round(L.rt)}ms)</span><span>그중 서버 처리 ${av(ok.filter(x=>x.ms!=null).map(x=>x.ms))}ms${L.tk!=null?` · 토큰 ${L.tk}ms`:''}</span><span>서버 위치 ${esc(L.colo||'알 수 없음(서버 업데이트 전)')} · 종목 ${L.n}개</span>${L.er?`<span class="e">최근 오류: ${esc(L.er)}</span>`:''}`}
+  el.hidden=false;el.innerHTML=`<b>시세 진단 (최근 1분)</b><span>갱신 ${ok.length}번 · ${(ok.length/sp*60/60).toFixed(1)}번/초</span><span>한 번 왕복 ${av(ok.map(x=>x.rt))}ms (최근 ${Math.round(L.rt)}ms)</span><span>그중 서버 처리 ${av(ok.filter(x=>x.ms!=null).map(x=>x.ms))}ms${L.tk!=null?` · 토큰 ${L.tk}ms`:''}</span><span>서버 위치 ${esc(L.colo||'알 수 없음(서버 업데이트 전)')} · 종목 ${L.n}개</span>${L.er?`<span class="e">최근 오류: ${esc(L.er)}</span>`:''}${Object.keys(IXM).length?`<b style="margin-top:6px">지수 하루 흐름</b>${Object.entries(IXM).map(([k,v])=>`<span>${k}: ${v.err?'오류 '+esc(v.err):`${v.n}개 · ${v.f?v.f.slice(4,8)+' '+v.f.slice(8,12):''} ~ ${v.l?v.l.slice(4,8)+' '+v.l.slice(8,12):''}`}</span>`).join('')}`:''}`}
 let qBusy=false,qRR=-1;
 async function poll(){
   clearTimeout(qTimer);const c=liveCfg();

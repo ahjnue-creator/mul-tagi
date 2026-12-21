@@ -276,13 +276,27 @@ async function oneIndex([key, name, kind, iscd], token, env) {
 }
 const IXMAP = Object.fromEntries(IDX.map(d => [d[0], d]));
 const pick = (r, suf) => { for (const k in r) if (k.endsWith(suf) && N(r[k])) return N(r[k]); return 0; };
+// 해외 지수 분봉: 다우(.DJI)처럼 분봉 코드가 다를 수 있어 몇 가지를 차례로 시도
+async function usIdxMin(kind, iscd, token, env) {
+  const alt = { '.DJI': ['.DJI', 'DJI', '.DJIA'] }[iscd] || [iscd];
+  let last;
+  for (const c of alt) {
+    try {
+      const b = await kisGet('/uapi/overseas-price/v1/quotations/inquire-time-indexchartprice', 'FHKST03030200', { FID_COND_MRKT_DIV_CODE: kind, FID_INPUT_ISCD: c, FID_HOUR_CLS_CODE: '0', FID_PW_DATA_INCU_YN: 'Y' }, token, env);
+      if ((b.output2 || []).length >= 5) return b;
+      last = b;
+    } catch (e) { last = { output2: [], err: e }; }
+  }
+  if (last && last.err) throw last.err;
+  return last;
+}
 async function idxChart(key, t, token, env) {
   const d = IXMAP[key]; if (!d) throw new Error('없는 지수예요');
   const kind = d[2], iscd = d[3];
   if (t === '1m') {
     const b = kind === 'kr'
       ? await kisGet('/uapi/domestic-stock/v1/quotations/inquire-time-indexchartprice', 'FHKUP03500200', { FID_COND_MRKT_DIV_CODE: 'U', FID_ETC_CLS_CODE: '0', FID_INPUT_ISCD: iscd, FID_INPUT_HOUR_1: '60', FID_PW_DATA_INCU_YN: 'Y' }, token, env)
-      : await kisGet('/uapi/overseas-price/v1/quotations/inquire-time-indexchartprice', 'FHKST03030200', { FID_COND_MRKT_DIV_CODE: kind, FID_INPUT_ISCD: iscd, FID_HOUR_CLS_CODE: '0', FID_PW_DATA_INCU_YN: 'Y' }, token, env);
+      : await usIdxMin(kind, iscd, token, env);
     let rows = (b.output2 || []).filter(r => r && r.stck_bsop_date && r.stck_cntg_hour).map(r => ({ t: r.stck_bsop_date + String(r.stck_cntg_hour).slice(0, 4), o: pick(r, 'oprc'), h: pick(r, 'hgpr'), l: pick(r, 'lwpr'), c: pick(r, 'prpr'), v: N(r.cntg_vol || r.acml_vol) })).filter(p => p.c > 0);
     const last = rows.reduce((m, p) => p.t.slice(0, 8) > m ? p.t.slice(0, 8) : m, '');
     rows = rows.filter(p => p.t.slice(0, 8) === last);
