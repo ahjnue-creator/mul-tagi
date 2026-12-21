@@ -440,14 +440,16 @@ export default {
     if (!codes.length) return json({ ok: false, error: '종목코드가 없어요' }, 400, h);
 
     try {
+      const t0 = Date.now();
       const token = await getToken(env, ctx);
+      const tk = Date.now() - t0;
       const items = {};
       // 동시에 조회하되 시작 시각을 40ms씩 어긋나게 해서 초당 호출 제한(실전 20건)을 넘지 않게 한다
       await Promise.all(codes.map(async (c, i) => {
         if (i) await sleep(i * 40);
         items[c] = await withRetry(() => c.includes(':') ? overseas(...c.split(':'), token, env) : price(c, token, env));
       }));
-      return json({ ok: true, t: Date.now(), items }, 200, h);
+      return json({ ok: true, t: Date.now(), items, ms: Date.now() - t0, tk, colo: (req.cf && req.cf.colo) || '' }, 200, h);
     } catch (e) {
       return json({ ok: false, error: String(e.message || e) }, 502, h);
     }
