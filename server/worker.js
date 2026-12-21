@@ -294,13 +294,30 @@ async function krIdxDay(iscd, token, env) {
 const US_PROXY = { nasdaq: ['NAS', 'QQQ'], sp500: ['AMS', 'SPY'], dow: ['AMS', 'DIA'], sox: ['NAS', 'SOXX'] };
 async function usIdxProxy(key, token, env) {
   const [excd, sym] = US_PROXY[key];
-  const b = await kisGet('/uapi/overseas-price/v1/quotations/inquire-time-itemchartprice', 'HHDFS76950200', { AUTH: '', EXCD: excd, SYMB: sym, NMIN: '5', PINC: '1', NEXT: '', NREC: '120', FILL: '', KEYB: '' }, token, env);
-  let rows = (b.output2 || []).filter(o => o && o.kymd && o.khms && N(o.last)).map(o => ({ t: o.kymd + o.khms.slice(0, 4), c: N(o.last) }));
-  if (!rows.length) return [];
+  // 주간거래(한국 낮)·프리/애프터 봉은 빼고 정규장(한국 시간 22:30~06:00 사이) 봉만 쓴다
+  const reg = t => { const m = +t.slice(8, 10) * 60 + +t.slice(10, 12); return m >= 1350 || m <= 360; };
   const mins = t => Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(8, 10), +t.slice(10, 12)) / 60000;
-  const last = rows.reduce((m, p) => p.t > m ? p.t : m, '');
-  rows = rows.filter(p => mins(last) - mins(p.t) <= 7 * 60).sort((a, b) => a.t < b.t ? -1 : 1);
-  // 마지막 값을 지수 현재값에 맞춰 비율로 환산
+  const all = new Map(); let next = '', keyb = '';
+  for (let i = 0; i < 4; i++) {
+    const b = await kisGet('/uapi/overseas-price/v1/quotations/inquire-time-itemchartprice', 'HHDFS76950200', { AUTH: '', EXCD: excd, SYMB: sym, NMIN: '5', PINC: '1', NEXT: next, NREC: '120', FILL: '', KEYB: keyb }, token, env);
+    const out = (b.output2 || []).filter(o => o && o.kymd && o.khms && N(o.last));
+    if (!out.length) break;
+    for (const o of out) all.set(o.kymd + o.khms, { t: o.kymd + o.khms.slice(0, 4), c: N(o.last) });
+    const rg = [...all.values()].filter(p => reg(p.t));
+    if (rg.length) {
+      const last = rg.reduce((m, p) => p.t > m ? p.t : m, '');
+      const ses = rg.filter(p => mins(last) - mins(p.t) <= 8 * 60);
+      const oldest = out.reduce((m, o) => (o.kymd + o.khms) < m ? o.kymd + o.khms : m, '99999999999999');
+      if (ses.length >= 70 || mins(last) - mins(oldest.slice(0, 12)) > 8 * 60) break;
+    }
+    const lr = out[out.length - 1]; if (!lr.xymd || !lr.xhms || out.length < 100) break;
+    next = '1'; keyb = lr.xymd + lr.xhms; await sleep(80);
+  }
+  const rg = [...all.values()].filter(p => reg(p.t));
+  if (!rg.length) return [];
+  const last = rg.reduce((m, p) => p.t > m ? p.t : m, '');
+  const rows = rg.filter(p => mins(last) - mins(p.t) <= 8 * 60).sort((a, b) => a.t < b.t ? -1 : 1);
+  // 끝값을 지수 현재값에 맞춰 비율로 환산 (주간거래 중에는 지수 값 기준 정규장 종가와 맞춘다)
   await sleep(80);
   const q = await oneIndex(IXMAP[key], token, env);
   const k = q && q.price && rows.length ? q.price / rows[rows.length - 1].c : 1;
