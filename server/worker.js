@@ -61,9 +61,13 @@ async function getToken(env, ctx) {
 }
 
 // 통합(UN: KRX+넥스트레이드) 시세를 먼저 받고, 실패하면 KRX(J)로 다시 받는다
+const NO_UN = new Map();   // 통합 시세가 없는 종목은 한동안 KRX로 바로 조회 (호출 수 절약)
 async function price(code, token, env) {
+  if ((NO_UN.get(code) || 0) > Date.now()) return price1(code, 'J', token, env);
   const r = await price1(code, 'UN', token, env);
-  return r.error || !r.price ? price1(code, 'J', token, env) : r;
+  if (r.error && /EGW00201|초당/.test(`${r.code} ${r.error}`)) return r;
+  if (r.error || !r.price) { NO_UN.set(code, Date.now() + 3600e3); return price1(code, 'J', token, env); }
+  return r;
 }
 async function price1(code, mkt, token, env) {
   const u = new URL(`${KIS}/uapi/domestic-stock/v1/quotations/inquire-price`);
@@ -438,10 +442,11 @@ export default {
     try {
       const token = await getToken(env, ctx);
       const items = {};
-      for (const [i, c] of codes.entries()) {   // 초당 호출 제한을 피하려고 하나씩 차례로, 간격을 두고 조회
-        if (i) await sleep(60);
+      // 동시에 조회하되 시작 시각을 40ms씩 어긋나게 해서 초당 호출 제한(실전 20건)을 넘지 않게 한다
+      await Promise.all(codes.map(async (c, i) => {
+        if (i) await sleep(i * 40);
         items[c] = await withRetry(() => c.includes(':') ? overseas(...c.split(':'), token, env) : price(c, token, env));
-      }
+      }));
       return json({ ok: true, t: Date.now(), items }, 200, h);
     } catch (e) {
       return json({ ok: false, error: String(e.message || e) }, 502, h);

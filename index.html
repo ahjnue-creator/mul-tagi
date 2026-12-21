@@ -1072,10 +1072,13 @@ function usOpen(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New
 function marketOpen(){const d=kstNow(),w=d.getUTCDay(),m=d.getUTCHours()*60+d.getUTCMinutes();return w>0&&w<6&&m>=480&&m<1200}
 const liveCfg=()=>({on:$('liveOn').checked,url:$('liveUrl').value.trim().replace(/\/+$/,''),key:$('liveKey').value});
 const hm=t=>{const d=new Date(t+9*3600e3);return [d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()].map(x=>String(x).padStart(2,'0')).join(':')};
+let qBusy=false,qFull=0;
 async function poll(){
   clearTimeout(qTimer);const c=liveCfg();
   if(!c.on){renderLive();return}
-  const codes=[...new Set(S.stocks.map(s=>resolveCode(s.d.code)).filter(Boolean))];
+  if(qBusy){qTimer=setTimeout(poll,150);return}
+  const t0=Date.now(),onCalc=!$('vCalc').hidden,curC=onCalc?resolveCode($('code').value):'',full=!curC||t0-qFull>=2500;
+  const codes=full?[...new Set(S.stocks.map(s=>resolveCode(s.d.code)).filter(Boolean))]:[curC];if(full)qFull=t0;qBusy=true;
   // 서버는 한 번에 20개까지만 조회하므로, 20개가 넘으면 나눠서 차례로 요청 (지금 보는 종목은 매번 포함)
   let ask=codes;if(codes.length>20){const now=resolveCode($('code').value),rest=codes.filter(x=>x!==now),n=now&&codes.includes(now)?19:20,k=Math.ceil(rest.length/n);qPage=(qPage+1)%k;ask=rest.slice(qPage*n,qPage*n+n);if(n===19)ask.unshift(now)}
   if(c.url&&c.key&&codes.length&&!document.hidden){
@@ -1083,8 +1086,9 @@ async function poll(){
       if(b.ok){for(const [k,v] of Object.entries(b.items||{})){if(v&&!v.error)quotes[k]={...v,at:b.t};else if(!quotes[k]||quotes[k].error)quotes[k]=v}qT=b.t;qErr='';try{checkBands()}catch(_){};if(Date.now()-qSaved>5000){qSaved=Date.now();try{const g={};for(const [k,v] of Object.entries(quotes))if(v&&!v.error)g[k]=v;localStorage.setItem('mulTagi.q',JSON.stringify(g))}catch(e){}}}else qErr=b.error||'시세를 받지 못했어요'}
     catch(e){qErr='중계 서버에 연결하지 못했어요'}
   }else if(!c.url||!c.key)qErr='서버 주소와 접속 코드를 넣어 주세요';else if(!codes.length)qErr='종목코드를 넣은 종목이 없어요';
+  qBusy=false;
   if(!$('vCalc').hidden&&isUS($('code').value)&&!document.activeElement?.closest?.('#buys'))calc();else renderLive();if(!$('vHome').hidden&&!touchBusy()) renderHome();if(!$('vCalc').hidden)loadChart();
-  qTimer=setTimeout(poll,1000);
+  qBusy=false;qTimer=setTimeout(poll,Math.max(80,(curC?400:1000)-(Date.now()-t0)));
 }
 { // 스크롤하면 작아지는 제목 + 아래로 당겨 새로고침
   const tb=$('tbar'),hd=document.querySelector('.hhead>div:first-child');
