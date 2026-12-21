@@ -1610,7 +1610,7 @@ function tourData(real){const seed=tourSeed(),list=real.stocks.filter(x=>!isBlan
     const av=num(x.d.avg);if(av)d.avg=String(Math.round(av*f*(av>=1000?1:100))/(av>=1000?1:100));if(num(x.d.usdAvg))d.usdAvg=String(Math.round(num(x.d.usdAvg)*f*100)/100);
     d.qty=String(Math.max(1,Math.round(q*(0.25+r()*1.1))));return{...x,d}});
   return{...JSON.parse(JSON.stringify(real)),stocks:stocks.length?stocks:[newStock()],sel:0}}
-function enterTour(){TOUR=true;S=tourData(S);closeLock();applyStock(cur().d);drawChips();$('tourTag').hidden=false;showView('home');renderHome()}
+function enterTour(){try{const P=Storage.prototype,o0=P.setItem;P.setItem=function(k,v){if(this===localStorage&&(k===K2||k==='mulTagi.sync'))return;return o0.call(this,k,v)}}catch(e){}TOUR=true;S=tourData(S);closeLock();applyStock(cur().d);drawChips();$('tourTag').hidden=false;showView('home');renderHome()}
 $('lkTour').addEventListener('click',enterTour);
 $('tourTag').addEventListener('click',()=>{if(confirm('둘러보기를 끝낼까요?'))location.reload()});
 const FR='mulTagi.setup';function firstRun(){try{if(localStorage.getItem(FR))return false;if(localStorage.getItem(K1)||localStorage.getItem(K2)){localStorage.setItem(FR,'1');return false}return true}catch(e){return false}}
@@ -1620,7 +1620,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#tpSeg [data-tpm
 function ctAvail(t){return t==='ds'?!$('dsSec').hidden:t==='sim'||t==='hold'}
 function setCt(t,keep){const v=document.documentElement;if(!ctAvail(t))t='sim';v.dataset.ct=t;
   document.querySelectorAll('#ctabs [data-ct]').forEach(b=>{b.hidden=!ctAvail(b.dataset.ct);const on=b.dataset.ct===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});
-  if(!keep){S.ct=t;try{localStorage.setItem(K2,JSON.stringify(S))}catch(e){}}
+  if(!keep){S.ct=t;if(!TOUR)try{localStorage.setItem(K2,JSON.stringify(S))}catch(e){}}
 }
 function ctSync(){const d=cur()&&cur().d,blank=!d||(!num(d.avg)&&!num(d.qty));const want=blank?'hold':(S.ct&&S.ct!=='chart'?S.ct:'sim');setCt(ctAvail(want)?want:'sim',true)}
 $('ctabs').addEventListener('click',e=>{const b=e.target.closest('[data-ct]');if(b)setCt(b.dataset.ct)});
@@ -1686,12 +1686,12 @@ function syNote(got,conf){const f=v=>v?fmt(num(v),0):'–',ln=[];
   if(add){NLs(L);renderNotes()}}
 async function syncNow(force){if(!SY.on||TOUR)return;if(syBusy){syPend=true;return}syBusy=true;clearTimeout(syTimer);
   try{if(!$('vCalc').hidden){syApplying=true;try{save()}finally{syApplying=false}}
-    let r=await syFetch('GET');
+    let r=await syFetch('GET');if(TOUR)return;
     if(r.ver===SY.ver&&!syDirty()){SY.at=Date.now();SY.err='';sySave();return}
     let R=(await syDec(r.blob)).items||{},B=SY.base||{},got=[],conf=[];
-    for(let n=0;n<4;n++){const m=syMerge(syLocal(),R,B);got.push(...m.got);conf.push(...m.conf);syApply(m.out);
+    for(let n=0;n<4;n++){if(TOUR)return;const m=syMerge(syLocal(),R,B);got.push(...m.got);conf.push(...m.conf);syApply(m.out);
       if(syH(m.out)===syH(R)){SY.ver=r.ver;SY.base=syHashes(R);break}
-      const p=await syFetch('POST',{base:r.ver,blob:await syEnc({v:1,items:m.out})});
+      if(TOUR)return;const p=await syFetch('POST',{base:r.ver,blob:await syEnc({v:1,items:m.out})});
       if(!p.conflict){SY.ver=p.ver;SY.base=syHashes(m.out);break}
       B=syHashes(R);r=p;R=(await syDec(p.blob)).items||{}}
     syNote(got,conf);SY.at=Date.now();SY.err='';sySave()}
