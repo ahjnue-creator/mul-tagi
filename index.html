@@ -870,15 +870,15 @@ try{history.scrollRestoration='manual'}catch(e){}
 }
 // 주요지수
 // 하루 흐름(분봉)은 저장해 두었다가 앱을 열자마자 보여 준다 (한 달 그래프가 먼저 보이지 않게)
-const IXD=(()=>{try{const v=JSON.parse(localStorage.getItem('mulTagi.ixd')||'{}');for(const k in v)v[k].at=0;return v}catch(e){return{}}})(),IXF={};let ixdBusy=false;const IXM={};
+const IXD=(()=>{try{const v=JSON.parse(localStorage.getItem('mulTagi.ixd')||'{}');delete v.usdkrw;for(const k in v)v[k].at=0;return v}catch(e){return{}}})(),IXF={};let ixdBusy=false;const IXM={};
 // 미국 지수 하루 흐름은 ETF 가격으로 오므로, 마지막 값을 지수 현재값에 맞춰 비율로 환산
 const ixScale=(k,pts,price)=>{if(!['nasdaq','sp500','dow','sox'].includes(k)||!price||!pts.length)return pts;const l=+pts[pts.length-1].c;if(!(l>0)||Math.abs(price/l-1)<1e-9)return pts;const r=price/l;return pts.map(p=>({...p,c:+p.c*r}))};
 async function loadIxDay(){const c=liveCfg();if(!c.on||!c.url||!c.key||ixdBusy)return;ixdBusy=true;
-  const keys=IXG.flatMap(([,k])=>k).filter(k=>!(IXD[k]&&Date.now()-IXD[k].at<60000));
+  const keys=IXG.flatMap(([,k])=>k).filter(k=>k!=='usdkrw'&&!(IXD[k]&&Date.now()-IXD[k].at<60000));
   await Promise.all(keys.map(async(k,i)=>{await new Promise(r=>setTimeout(r,i*450));
     try{const r=await fetch(`${c.url}/chart?code=IX:${k.toUpperCase()}&t=1m`,{headers:{'X-Access-Code':c.key}});const b=await r.json();IXM[k]=b.ok&&Array.isArray(b.pts)?{n:b.pts.length,f:b.pts[0]&&String(b.pts[0].t),l:b.pts.length?String(b.pts[b.pts.length-1].t):''}:{err:b.error||'응답 없음'};if(b.ok&&Array.isArray(b.pts)){const pts=b.pts.filter(p=>p&&p.c>0);if(pts.length>=5){IXD[k]={pts,at:Date.now()};delete IXF[k]}else if(!IXD[k])IXF[k]=1}else if(!IXD[k])IXF[k]=1}catch(e){if(!IXD[k])IXF[k]=1}
     if(view==='idx')renderIdx()}));
-  try{const o={};for(const k in IXD)o[k]={pts:IXD[k].pts.slice(-800)};localStorage.setItem('mulTagi.ixd',JSON.stringify(o))}catch(e){}
+  try{const o={};for(const k in IXD)if(k!=='usdkrw')o[k]={pts:IXD[k].pts.slice(-800)};localStorage.setItem('mulTagi.ixd',JSON.stringify(o))}catch(e){}
   ixdBusy=false}
 function ixPh(k){const L=k==='kospi'||k==='kosdaq'?['09:00','10:40','12:15','13:55','15:30']:k==='usdkrw'?['09:00','13:15','17:30','21:45','02:00']:['23:30','01:10','02:45','04:25','06:00'];
   return `<div class="ixsp"><span class="sk" style="display:block;width:100%;height:30px;margin:2px 0;border-radius:8px"></span></div><div class="ixdt">${L.map((t,j)=>`<i class="d${j}">${t}</i>`).join('')}</div>`}
@@ -891,7 +891,7 @@ function ixSpark(a,up,ref){if(!a||a.length<2)return'';const lo=Math.min(...a,ref
 const IXA={};
 function ixSess(k,ts){const mn=t=>+t.slice(8,10)*60+ +t.slice(10,12),f=mn(ts[0]);let o,sp;
   if(k==='kospi'||k==='kosdaq'){o=540;sp=390}
-  else if(k==='usdkrw'){if(Math.abs(f-540)<=40){o=540;sp=1020}else{o=f;sp=1}}
+  else if(k==='usdkrw'){o=540;sp=1020}
   else{const c=[570,1350,1410,810,870].find(x=>Math.abs(f-x)<=40);o=c!=null?c:Math.floor(f/30)*30;sp=390}
   const d0=ts[0].slice(0,8),X=t=>(t.slice(0,8)!==d0?1440:0)+mn(t)-o;const last=X(ts[ts.length-1]);if(last>sp)sp=last;let sh=0;
   if(o===810||o===870)sh=540;else if(o===570){try{const ny=+new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date(Date.UTC(+d0.slice(0,4),+d0.slice(4,6)-1,+d0.slice(6,8),17)));sh=(9+17-ny)*60}catch(e){}}
@@ -915,16 +915,26 @@ function renderIdx(){const box=$('ixBody');if(!box)return;const c=liveCfg();
   box.innerHTML=IXG.map(([g,keys])=>`<div class="ixh">${g}</div><div class="ix">${keys.map(k=>{const x=map[k];
     if(sk)return `<div class="ixc"><span class="sk" style="width:60px;height:13px"></span><b><span class="sk" style="width:110px;height:22px"></span></b><small><span class="sk" style="width:90px;height:12px"></span></small><span class="sk" style="display:block;width:100%;height:30px;margin-top:8px"></span></div>`;
     if(!x||x.error||!x.price)return `<div class="ixc"><span>${esc(x?.name||k)}</span><b>–</b><div class="ixe">받지 못했어요</div></div>`;
-    const up=x.diff>0,dn=x.diff<0,cl=up?'up':dn?'dn':'',ar=up?'▲':dn?'▼':'',day=IXD[k]?.pts?.length>=5,dpts=day?ixScale(k,IXD[k].pts,x.price):null;let sp,sd,ref=null;if(day){let a=IXD[k].pts;const st=Math.ceil(a.length/90);if(st>1)a=a.filter((_,i)=>i%st===0||i===a.length-1);sp=a.map(p=>+p.c);sd=a.map(p=>String(p.t));ref=x.price-x.diff}else{sp=(x.spark||[]).slice(-22);sd=(x.sd||[]).slice(-22);if(sp.length&&Math.abs(sp[sp.length-1]-x.price)>1e-9){sp.push(x.price);sd.push('')}}
-    return `<div class="ixc" data-ix="${k}" role="button" tabindex="0"><span>${esc(x.name)}</span><b class="${cl}">${f2(x.price)}${k==='usdkrw'?'원':''}</b><small class="${cl}">${ar}${f2(Math.abs(x.diff))} (${x.rate>0?'+':''}${(+x.rate||0).toFixed(2)}%)</small>${(day&&ixSparkT(k,dpts,x.diff>=0,ref,ixLive(k)))||(!day&&!IXF[k]?ixPh(k):ixSpark(sp,x.diff>=0,ref)+ixDates(sd,sp.length))}</div>`}).join('')}</div>`).join('')+`<p class="ixn">${ixErr?esc(ixErr):IX?`작은 그래프는 ${Object.keys(IXF).length?'하루 흐름(일부는 최근 한 달) · 점선은 전일 종가':'하루 흐름 · 점선은 전일 종가'} · ${hm(IX.t)} 기준`:''}</p>`}
+    const up=x.diff>0,dn=x.diff<0,cl=up?'up':dn?'dn':'',ar=up?'▲':dn?'▼':'',day=IXD[k]?.pts?.length>=(k==='usdkrw'?2:5),dpts=day?ixScale(k,IXD[k].pts,x.price):null;let sp,sd,ref=null;if(day){let a=IXD[k].pts;const st=Math.ceil(a.length/90);if(st>1)a=a.filter((_,i)=>i%st===0||i===a.length-1);sp=a.map(p=>+p.c);sd=a.map(p=>String(p.t));ref=x.price-x.diff}else{sp=(x.spark||[]).slice(-22);sd=(x.sd||[]).slice(-22);if(sp.length&&Math.abs(sp[sp.length-1]-x.price)>1e-9){sp.push(x.price);sd.push('')}}
+    return `<div class="ixc" data-ix="${k}" role="button" tabindex="0"><span>${esc(x.name)}</span><b class="${cl}">${f2(x.price)}${k==='usdkrw'?'원':''}</b><small class="${cl}">${ar}${f2(Math.abs(x.diff))} (${x.rate>0?'+':''}${(+x.rate||0).toFixed(2)}%)</small>${(day&&ixSparkT(k,dpts,x.diff>=0,ref,ixLive(k)))||(!day&&!IXF[k]?ixPh(k):ixSpark(sp,x.diff>=0,ref)+ixDates(sd,sp.length))}</div>`}).join('')}</div>`).join('')+`<p class="ixn">${ixErr?esc(ixErr):IX?`작은 그래프는 ${Object.keys(IXF).length?'하루 흐름(일부는 최근 한 달) · 점선은 전일 종가':'하루 흐름 · 점선은 전일 종가'} · 원/달러는 앱을 켜 둔 동안 기록 · ${hm(IX.t)} 기준`:''}</p>`}
 // 원/달러만 5초마다 따로 갱신 (주요지수 화면을 보고 있을 때만)
+// 원/달러 하루 흐름: 한투가 환율 분봉을 주지 않아서, 앱이 받은 값을 1분 단위로 직접 기록한다 (앱을 켜 둔 동안만)
+// 외환시장(09:00~다음날 02:00)을 하루로 묶기 위해 날짜는 '한국 시간 - 9시간' 기준
+const fxSes=()=>new Date().toISOString().slice(0,10).replace(/-/g,'');
+let FXR=(()=>{try{const v=JSON.parse(localStorage.getItem('mulTagi.fxday')||'null');return v&&v.d===fxSes()?v:{d:fxSes(),pts:[]}}catch(e){return{d:fxSes(),pts:[]}}})();
+function fxUse(){if(FXR.pts.length>=2){IXD.usdkrw={pts:FXR.pts,at:Date.now()};delete IXF.usdkrw}}
+function fxRec(v){if(!(v>0))return;const s=fxSes();if(FXR.d!==s)FXR={d:s,pts:[]};const k=new Date(Date.now()+9*3600e3),t=k.toISOString().slice(0,16).replace(/[-T:]/g,'');
+  const m=+t.slice(8,10)*60+ +t.slice(10,12);if(m>=120&&m<540)return;
+  const L=FXR.pts[FXR.pts.length-1];if(L&&L.t===t){L.c=v;L.h=Math.max(L.h??v,v);L.l=Math.min(L.l??v,v)}else{const o=L?L.c:v;FXR.pts.push({t,o,h:Math.max(o,v),l:Math.min(o,v),c:v})}if(FXR.pts.length>1100)FXR.pts=FXR.pts.slice(-1100);
+  try{localStorage.setItem('mulTagi.fxday',JSON.stringify(FXR))}catch(e){}fxUse()}
+IXF.usdkrw=1;fxUse();
 let fxTimer=null,FXL=null,FXD={};const fxApply=()=>{if(!FXL||!IX||!IX.items||FXL.t<=(IX.t||0))return false;const i=IX.items.findIndex(x=>x.key==='usdkrw');if(i<0)return false;const o=IX.items[i];if(o.price===FXL.price&&o.diff===FXL.diff)return false;IX.items[i]={...o,price:FXL.price,diff:FXL.diff,rate:FXL.rate};return true};
-async function loadFx(){clearTimeout(fxTimer);const c=liveCfg();if(!c.on||!c.url||!c.key||view!=='idx'||document.hidden){fxTimer=setTimeout(loadFx,5000);return}
-  try{const r=await fetch(`${c.url}/index?k=usdkrw`,{headers:{'X-Access-Code':c.key}});const b=await r.json();FXD.at=Date.now();FXD.err=b.ok?(b.item&&b.item.error)||'':b.error||'';if(b.ok&&b.item&&!b.item.error&&b.item.price){if(FXD.v!==b.item.price){FXD.v=b.item.price;FXD.ch=Date.now()}FXL={price:b.item.price,diff:b.item.diff,rate:b.item.rate,t:b.t};if(fxApply())renderIdx()}}catch(e){}
+async function loadFx(){clearTimeout(fxTimer);const c=liveCfg();if(!c.on||!c.url||!c.key||document.hidden){fxTimer=setTimeout(loadFx,5000);return}if(view!=='idx'&&Date.now()-(FXD.at||0)<30000){fxTimer=setTimeout(loadFx,5000);return}
+  try{const r=await fetch(`${c.url}/index?k=usdkrw`,{headers:{'X-Access-Code':c.key}});const b=await r.json();FXD.at=Date.now();FXD.err=b.ok?(b.item&&b.item.error)||'':b.error||'';if(b.ok&&b.item&&!b.item.error&&b.item.price){if(FXD.v!==b.item.price){FXD.v=b.item.price;FXD.ch=Date.now()}FXL={price:b.item.price,diff:b.item.diff,rate:b.item.rate,t:b.t};fxRec(b.item.price);if(fxApply())renderIdx()}}catch(e){}
   fxTimer=setTimeout(loadFx,5000)}
 setTimeout(loadFx,5000);
 async function loadIdx(){renderIdx();clearTimeout(ixTimer);const c=liveCfg();if(!c.on||!c.url||!c.key||ixBusy)return;ixBusy=true;
-  try{const r=await fetch(`${c.url}/index`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok){if(IX&&IX.items&&Array.isArray(b.items))b.items=b.items.map(x=>{if(x&&(x.error||!x.price)){const o=IX.items.find(y=>y&&y.key===x.key&&!y.error&&y.price);return o||x}return x});IX=b;fxApply();ixErr='';try{localStorage.setItem('mulTagi.idx',JSON.stringify(b))}catch(e){}}else ixErr=b.error||'지수를 받지 못했어요'}catch(e){ixErr='중계 서버에 연결하지 못했어요'}
+  try{const r=await fetch(`${c.url}/index`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok){try{const u=(b.items||[]).find(x=>x&&x.key==='usdkrw'&&!x.error);if(u)fxRec(u.price)}catch(_){}if(IX&&IX.items&&Array.isArray(b.items))b.items=b.items.map(x=>{if(x&&(x.error||!x.price)){const o=IX.items.find(y=>y&&y.key===x.key&&!y.error&&y.price);return o||x}return x});IX=b;fxApply();ixErr='';try{localStorage.setItem('mulTagi.idx',JSON.stringify(b))}catch(e){}}else ixErr=b.error||'지수를 받지 못했어요'}catch(e){ixErr='중계 서버에 연결하지 못했어요'}
   ixBusy=false;if(view==='idx'||view==='ixd'){renderIdx();renderIxD();ixTimer=setTimeout(loadIdx,30000)}if(view==='idx')loadIxDay()}
 // 지수 상세
 let ixKey=null;const ixPrev={};
@@ -1169,7 +1179,10 @@ function drawIxDaily(){const sec=$('ixDs');if(!sec)return;const c=liveCfg();if(!
 function chCode(){if(view==='ixd'&&ixKey)return 'IX:'+ixKey.toUpperCase();return resolveCode(($('code').value||'').trim().toUpperCase())}
 const chIx=()=>view==='ixd'&&!!ixKey,chAvg=()=>chIx()?0:num($('avg').value),chNa=()=>chIx()?0:(lastCalc.na||0),chF=v=>chIx()?f2(v):fmt(v,0)+'원',chN=v=>chIx()?f2(v):fmt(v,0);
 async function loadChart(force){const c=liveCfg(),code=chCode();drawChart();if(!c.on||!c.url||!c.key||!code)return;
-  const t=chDT(),k=t+':'+code,ttl=t==='1m'?30000:t==='D'?600000:3600000;if(!force&&CH.data[k]&&Date.now()-CH.at[k]<ttl)return;if(CH.busy[k])return;CH.busy[k]=1;
+  const t=chDT(),k=t+':'+code,ttl=t==='1m'?30000:t==='D'?600000:3600000;
+  // 원/달러 1분 차트: 한투가 분봉을 주지 않아 앱이 기록한 값으로 그린다
+  if(code==='IX:USDKRW'&&t==='1m'){const pts=(typeof FXR!=='undefined'?FXR.pts:[]).map(p=>({t:p.t,o:p.o??p.c,h:p.h??p.c,l:p.l??p.c,c:p.c,v:0}));CH.data[k]={ok:true,t:Date.now(),pts};CH.at[k]=Date.now();CH.err[k]=pts.length>=2?'':'원/달러 1분 차트는 앱을 켜 둔 동안 1분마다 기록해서 그려요. 잠시 뒤 다시 봐 주세요';drawChart();return}
+  if(!force&&CH.data[k]&&Date.now()-CH.at[k]<ttl)return;if(CH.busy[k])return;CH.busy[k]=1;
   try{const r=await fetch(`${c.url}/chart?code=${encodeURIComponent(code)}&t=${t}`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok&&Array.isArray(b.pts)){CH.data[k]=b;CH.at[k]=Date.now();CH.err[k]=''}else CH.err[k]=b.error||'차트를 받지 못했어요'}catch(e){CH.err[k]='차트를 받지 못했어요'}
   CH.busy[k]=0;if(chCode()===code&&chDT()===t)drawChart();if(view==='ixd'){renderIxD();if(t==='D')drawIxDaily()}else if(t==='D')drawDaily()}
 function chLbl(t,tab,full){t=String(t);const Y=t.slice(0,4),M=+t.slice(4,6),D=+t.slice(6,8),hm=t.length>=12?t.slice(8,10)+':'+t.slice(10,12):'';
@@ -1195,7 +1208,7 @@ function drawChart(){const sec=$('chSec'),c=liveCfg(),code=chCode();sec.hidden=!
   const k=chDT()+':'+code;
   if(!c.on)return chMsg('설정에서 실시간 시세를 켜면 차트가 보여요');
   if(!CH.data[k])return chMsg(CH.err[k]?esc(CH.err[k]):'<span class="sk" style="display:block;width:100%;height:100%;border-radius:14px"></span>');
-  let a=chCandles();if(a&&pro&&CH.tab==='1m')a=chAgg(a,chMi());if(!a||a.length<2)return chMsg('아직 차트 데이터가 없어요');
+  let a=chCandles();if(a&&pro&&CH.tab==='1m')a=chAgg(a,chMi());if(!a||a.length<2)return chMsg(CH.err[k]?esc(CH.err[k]):'아직 차트 데이터가 없어요');
   const box=$('chBox');if(!CH.cv||!box.contains(CH.cv)){box.innerHTML='<canvas></canvas>';CH.cv=box.firstChild;chBind(CH.cv)}
   CH.a=a;chPaint()}
 function chPaint(){if(chPro())chPaintPro();else chPaintSimple()}
