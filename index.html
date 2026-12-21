@@ -951,7 +951,9 @@ const IXA={};
 function ixSess(k,ts){const mn=t=>+t.slice(8,10)*60+ +t.slice(10,12),f=mn(ts[0]);let o,sp;
   if(k==='kospi'||k==='kosdaq'){o=540;sp=390}
   else if(k==='usdkrw'){o=540;sp=1020}
-  else{const c=[570,1350,1410,810,870].find(x=>Math.abs(f-x)<=40);o=c!=null?c:Math.floor(f/30)*30;sp=390}
+  else{const c=[570,1350,1410,810,870].find(x=>Math.abs(f-x)<=40);o=c!=null?c:Math.floor(f/30)*30;sp=390;
+    // 미국 지수인데 데이터가 장 중간부터 오면: 축은 그래도 정규장 시작(한국 23:30, 서머타임 22:30)부터
+    if(c==null&&['nasdaq','sp500','dow','sox'].includes(k)){try{const d=ts[0],dd=f<720?new Date(Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8))-864e5):new Date(Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8))),ny=+new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date(dd.getTime()+17*36e5)),op=(570+(9+17-ny)*60)%1440;o=f<720?op-1440:op}catch(e){}}}
   const d0=ts[0].slice(0,8),X=t=>(t.slice(0,8)!==d0?1440:0)+mn(t)-o;const last=X(ts[ts.length-1]);if(last>sp&&k!=='kospi'&&k!=='kosdaq')sp=last;let sh=0;
   if(o===810||o===870)sh=540;else if(o===570){try{const ny=+new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date(Date.UTC(+d0.slice(0,4),+d0.slice(4,6)-1,+d0.slice(6,8),17)));sh=(9+17-ny)*60}catch(e){}}
   return{o,sp,X,sh}}

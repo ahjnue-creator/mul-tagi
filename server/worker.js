@@ -307,8 +307,14 @@ async function usIdxProxy(key, token, env) {
     return since <= 390;
   };
   const mins = t => Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(8, 10), +t.slice(10, 12)) / 60000;
+  // 그 봉이 속한 정규장의 시작 시각(분 단위 절대값)
+  const openAbs = t => {
+    const m = +t.slice(8, 10) * 60 + +t.slice(10, 12);
+    const sd = m >= 720 ? t.slice(0, 8) : ymd(new Date(Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8)) - 86400e3));
+    return mins(sd + '0000') + 570 + (9 + etOff(sd)) * 60;
+  };
   const all = new Map(); let next = '', keyb = '';
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 8; i++) {
     const b = await kisGet('/uapi/overseas-price/v1/quotations/inquire-time-itemchartprice', 'HHDFS76950200', { AUTH: '', EXCD: excd, SYMB: sym, NMIN: '5', PINC: '1', NEXT: next, NREC: '120', FILL: '', KEYB: keyb }, token, env);
     const out = (b.output2 || []).filter(o => o && o.kymd && o.khms && N(o.last));
     if (!out.length) break;
@@ -318,7 +324,8 @@ async function usIdxProxy(key, token, env) {
       const last = rg.reduce((m, p) => p.t > m ? p.t : m, '');
       const ses = rg.filter(p => mins(last) - mins(p.t) <= 8 * 60);
       const oldest = out.reduce((m, o) => (o.kymd + o.khms) < m ? o.kymd + o.khms : m, '99999999999999');
-      if (ses.length >= 70 || mins(last) - mins(oldest.slice(0, 12)) > 8 * 60) break;
+      // 마지막 정규장의 시작 봉까지 받았으면 그만 (주간거래·프리장 봉이 많은 종목도 장 시작부터 나오게)
+      if (mins(oldest.slice(0, 12)) <= openAbs(last) || mins(last) - mins(oldest.slice(0, 12)) > 8 * 60) break;
     }
     const lr = out[out.length - 1]; if (!lr.xymd || !lr.xhms || out.length < 100) break;
     next = '1'; keyb = lr.xymd + lr.xhms; await sleep(80);
@@ -326,7 +333,8 @@ async function usIdxProxy(key, token, env) {
   const rg = [...all.values()].filter(p => reg(p.t));
   if (!rg.length) return [];
   const last = rg.reduce((m, p) => p.t > m ? p.t : m, '');
-  const rows = rg.filter(p => mins(last) - mins(p.t) <= 8 * 60).sort((a, b) => a.t < b.t ? -1 : 1);
+  const o0 = openAbs(last);
+  const rows = rg.filter(p => mins(p.t) >= o0 && mins(p.t) <= o0 + 390).sort((a, b) => a.t < b.t ? -1 : 1);
   // ETF 가격 그대로 보낸다. 지수 값에 맞추는 환산은 지수 현재값을 아는 앱에서 한다
   return rows;
 }
