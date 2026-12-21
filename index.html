@@ -891,8 +891,11 @@ function mspSvg(code){if(!code)return'';const b=CH.data['1m:'+code],q=qFor(code)
   const c=a[a.length-1]>pc?'up':a[a.length-1]<pc?'dn':'fl',L=a.map((v,i)=>X(i)+','+Y(v)).join(' ');
   return`<svg viewBox="0 0 48 30" aria-hidden="true" class="${c}"><line x1="0" y1="${Y(pc)}" x2="48" y2="${Y(pc)}" class="mz"/><polygon points="${X(0)},30 ${L} ${X(a.length-1)},30" class="mf"/><polyline points="${L}" class="ml"/></svg>`}
 function mspPaint(){if(view!=='home')return;document.querySelectorAll('#hList [data-msp]').forEach(e=>{const h=mspSvg(e.dataset.msp);if(e.innerHTML!==h)e.innerHTML=h})}
+// 다시 받는 간격: 보통 3분. 못 받았으면 15초, 국내장(08~20시)인데 아직 오늘 봉이 없으면 1분
+function mspTtl(k){const b=CH.data['1m:'+k];if(!b||!(CH.at['1m:'+k]>=MSP.at[k]-60000))return 15000;if(k.includes(':')||!marketOpen())return 180000;
+  const l=b.pts&&b.pts[b.pts.length-1],d=kstNow().toISOString().slice(0,10).replace(/-/g,'');return l&&String(l.t).slice(0,8)===d?180000:60000}
 async function mspLoad(){const c=liveCfg();if(!c.on||!c.url||!c.key||MSP.busy||view!=='home')return;MSP.busy=1;
-  try{const codes=[...new Set(S.stocks.map(s=>resolveCode(s.d.code)).filter(Boolean))].filter(k=>!(MSP.at[k]&&Date.now()-MSP.at[k]<180000));
+  try{const codes=[...new Set(S.stocks.map(s=>resolveCode(s.d.code)).filter(Boolean))].filter(k=>!(MSP.at[k]&&Date.now()-MSP.at[k]<mspTtl(k)));
     for(const code of codes){if(view!=='home')break;MSP.at[code]=Date.now();const k='1m:'+code;
       if(!(CH.data[k]&&Date.now()-CH.at[k]<60000)){try{const r=await fetch(`${c.url}/chart?code=${encodeURIComponent(code)}&t=1m`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok&&Array.isArray(b.pts)){CH.data[k]=b;CH.at[k]=Date.now()}}catch(e){}}
       mspPaint();await new Promise(r=>setTimeout(r,600))}}finally{MSP.busy=0}}

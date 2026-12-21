@@ -138,9 +138,15 @@ const N = v => Number(v) || 0;
 const minusMin = hms => { let h = +hms.slice(0, 2), m = +hms.slice(2, 4) - 1; if (m < 0) { m = 59; h--; } return `${String(h).padStart(2, '0')}${String(m).padStart(2, '0')}00`; };
 
 // 차트도 통합(UN: KRX+넥스트레이드, 08:00~20:00)을 먼저 받고, 안 되면 KRX(J, 09:00~15:30)로 받는다
+const isLimit = e => /EGW00201|초당|너무 많아요/.test(String((e && e.message) || e));
 async function krMinutes(code, token, env) {
-  try { const r = await krMin(code, 'UN', token, env); if (r.length) return r; } catch (e) {}
+  // 통합(KRX+넥스트레이드) 분봉. 호출 한도에 걸린 것은 넥스트장이 없는 것이 아니므로 KRX로 바꾸지 않고 오류로 돌려준다
+  try { const r = await krMin(code, 'UN', token, env); if (r.length) return r; } catch (e) { if (isLimit(e)) throw e; }
   return krMin(code, 'J', token, env);
+}
+// 한도에 걸리면 잠시 쉬었다가 다시
+async function kisGetR(...a) {
+  for (let i = 0; ; i++) { try { return await kisGet(...a); } catch (e) { if (!isLimit(e) || i >= 1) throw e; await sleep(600); } }
 }
 async function krMin(code, mkt, token, env) {
   const now = kstNow(), cap = mkt === 'UN' ? '200000' : '153000', open = mkt === 'UN' ? '080000' : '090000';
@@ -150,10 +156,18 @@ async function krMin(code, mkt, token, env) {
     let hour = back === 0 ? now.toISOString().slice(11, 19).replace(/:/g, '') : cap;
     if (hour > cap) hour = cap;
     if (hour < open) continue;
-    for (let i = 0; i < 16; i++) {
+    const day = () => kisGetR('/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice', 'FHKST03010230', { FID_COND_MRKT_DIV_CODE: mkt, FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hour, FID_INPUT_DATE_1: date, FID_PW_DATA_INCU_YN: 'Y', FID_FAKE_TICK_INCU_YN: '' }, token, env);
+    const today = () => kisGetR('/uapi/domestic-stock/v1/quotations/inquire-time-itemchartprice', 'FHKST03010200', { FID_ETC_CLS_CODE: '', FID_COND_MRKT_DIV_CODE: mkt, FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hour, FID_PW_DATA_INCU_YN: 'Y' }, token, env);
+    const has = b => (b.output2 || []).some(o => o && o.stck_bsop_date === date && o.stck_cntg_hour);
+    let useToday = false;
+    for (let i = 0; i < (useToday ? 26 : 16); i++) {
       let b;
-      try { b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice', 'FHKST03010230', { FID_COND_MRKT_DIV_CODE: mkt, FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hour, FID_INPUT_DATE_1: date, FID_PW_DATA_INCU_YN: 'Y', FID_FAKE_TICK_INCU_YN: '' }, token, env); }
-      catch (e) { if (back === 0 && i === 0) { b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-time-itemchartprice', 'FHKST03010200', { FID_ETC_CLS_CODE: '', FID_COND_MRKT_DIV_CODE: mkt, FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hour, FID_PW_DATA_INCU_YN: 'Y' }, token, env); } else throw e; }
+      if (useToday) b = await today();
+      else {
+        try { b = await day(); } catch (e) { if (isLimit(e) || back !== 0 || i !== 0) throw e; b = {}; }
+        // 일별분봉에 오늘 봉이 아직 없으면(아침 넥스트장 등) 당일분봉으로
+        if (back === 0 && i === 0 && !has(b)) { b = await today(); useToday = true; }
+      }
       const out = (b.output2 || []).filter(o => o && o.stck_bsop_date === date && o.stck_cntg_hour);
       if (!out.length) break;
       let min = '999999';
