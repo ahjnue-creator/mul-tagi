@@ -232,9 +232,12 @@ async function chart(code, t, token, env, ctx) {
   } else if (code.includes(':')) {
     const [excd, sym] = code.split(':');
     pts = t === '1m' ? await usMinutes(excd, sym, token, env) : await usPeriod(excd, sym, t, token, env);
-    const q = await overseas(excd, sym, token, env);   // 원화로 바꾸기 위한 환율
+    await sleep(80);
+    const q = await withRetry(() => overseas(excd, sym, token, env));   // 원화로 바꾸기 위한 환율
     const fx = q.fx || 0;
-    if (fx) pts = pts.map(p => ({ ...p, o: p.o * fx, h: p.h * fx, l: p.l * fx, c: p.c * fx }));
+    // 환율을 못 받으면 달러 그대로 보내지 않고 오류로 돌려준다 (달러·원화가 섞인 차트 방지, 저장도 안 함)
+    if (!fx) throw new Error('환율을 받지 못했어요. 잠시 뒤 다시 시도해 주세요');
+    pts = pts.map(p => ({ ...p, o: p.o * fx, h: p.h * fx, l: p.l * fx, c: p.c * fx }));
     extra = { cur: 'USD', fx };
   } else {
     pts = t === '1m' ? await krMinutes(code, token, env) : await krPeriod(code, t, token, env);
