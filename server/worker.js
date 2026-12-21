@@ -324,11 +324,8 @@ async function usIdxProxy(key, token, env) {
   if (!rg.length) return [];
   const last = rg.reduce((m, p) => p.t > m ? p.t : m, '');
   const rows = rg.filter(p => mins(last) - mins(p.t) <= 8 * 60).sort((a, b) => a.t < b.t ? -1 : 1);
-  // 끝값을 지수 현재값에 맞춰 비율로 환산 (주간거래 중에는 지수 값 기준 정규장 종가와 맞춘다)
-  await sleep(80);
-  const q = await oneIndex(IXMAP[key], token, env);
-  const k = q && q.price && rows.length ? q.price / rows[rows.length - 1].c : 1;
-  return rows.map(p => ({ t: p.t, c: +(p.c * k).toFixed(2) }));
+  // ETF 가격 그대로 보낸다. 지수 값에 맞추는 환산은 지수 현재값을 아는 앱에서 한다
+  return rows;
 }
 // 해외 지수 분봉: 다우(.DJI)처럼 분봉 코드가 다를 수 있어 몇 가지를 차례로 시도
 async function usIdxMin(kind, iscd, token, env) {
