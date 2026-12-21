@@ -915,8 +915,14 @@ function renderIdx(){const box=$('ixBody');if(!box)return;const c=liveCfg();
     if(!x||x.error||!x.price)return `<div class="ixc"><span>${esc(x?.name||k)}</span><b>–</b><div class="ixe">받지 못했어요</div></div>`;
     const up=x.diff>0,dn=x.diff<0,cl=up?'up':dn?'dn':'',ar=up?'▲':dn?'▼':'',day=IXD[k]?.pts?.length>=5;let sp,sd,ref=null;if(day){let a=IXD[k].pts;const st=Math.ceil(a.length/90);if(st>1)a=a.filter((_,i)=>i%st===0||i===a.length-1);sp=a.map(p=>+p.c);sd=a.map(p=>String(p.t));ref=x.price-x.diff}else{sp=(x.spark||[]).slice(-22);sd=(x.sd||[]).slice(-22);if(sp.length&&Math.abs(sp[sp.length-1]-x.price)>1e-9){sp.push(x.price);sd.push('')}}
     return `<div class="ixc" data-ix="${k}" role="button" tabindex="0"><span>${esc(x.name)}</span><b class="${cl}">${f2(x.price)}${k==='usdkrw'?'원':''}</b><small class="${cl}">${ar}${f2(Math.abs(x.diff))} (${x.rate>0?'+':''}${(+x.rate||0).toFixed(2)}%)</small>${(day&&ixSparkT(k,IXD[k].pts,x.diff>=0,ref,ixLive(k)))||(!day&&!IXF[k]?ixPh(k):ixSpark(sp,x.diff>=0,ref)+ixDates(sd,sp.length))}</div>`}).join('')}</div>`).join('')+`<p class="ixn">${ixErr?esc(ixErr):IX?`작은 그래프는 ${Object.keys(IXF).length?'하루 흐름(일부는 최근 한 달) · 점선은 전일 종가':'하루 흐름 · 점선은 전일 종가'} · ${hm(IX.t)} 기준`:''}</p>`}
+// 원/달러만 5초마다 따로 갱신 (주요지수 화면을 보고 있을 때만)
+let fxTimer=null,FXL=null;const fxApply=()=>{if(!FXL||!IX||!IX.items||FXL.t<=(IX.t||0))return false;const i=IX.items.findIndex(x=>x.key==='usdkrw');if(i<0)return false;const o=IX.items[i];if(o.price===FXL.price&&o.diff===FXL.diff)return false;IX.items[i]={...o,price:FXL.price,diff:FXL.diff,rate:FXL.rate};return true};
+async function loadFx(){clearTimeout(fxTimer);const c=liveCfg();if(!c.on||!c.url||!c.key||view!=='idx'||document.hidden){fxTimer=setTimeout(loadFx,5000);return}
+  try{const r=await fetch(`${c.url}/index?k=usdkrw`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok&&b.item&&!b.item.error&&b.item.price){FXL={price:b.item.price,diff:b.item.diff,rate:b.item.rate,t:b.t};if(fxApply())renderIdx()}}catch(e){}
+  fxTimer=setTimeout(loadFx,5000)}
+setTimeout(loadFx,5000);
 async function loadIdx(){renderIdx();clearTimeout(ixTimer);const c=liveCfg();if(!c.on||!c.url||!c.key||ixBusy)return;ixBusy=true;
-  try{const r=await fetch(`${c.url}/index`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok){IX=b;ixErr='';try{localStorage.setItem('mulTagi.idx',JSON.stringify(b))}catch(e){}}else ixErr=b.error||'지수를 받지 못했어요'}catch(e){ixErr='중계 서버에 연결하지 못했어요'}
+  try{const r=await fetch(`${c.url}/index`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok){IX=b;fxApply();ixErr='';try{localStorage.setItem('mulTagi.idx',JSON.stringify(b))}catch(e){}}else ixErr=b.error||'지수를 받지 못했어요'}catch(e){ixErr='중계 서버에 연결하지 못했어요'}
   ixBusy=false;if(view==='idx'||view==='ixd'){renderIdx();renderIxD();ixTimer=setTimeout(loadIdx,30000)}if(view==='idx')loadIxDay()}
 // 지수 상세
 let ixKey=null;const ixPrev={};

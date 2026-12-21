@@ -497,6 +497,17 @@ export default {
       try { return json(await flow(m, await getToken(env, ctx), env, ctx), 200, h); }
       catch (e) { return json({ ok: false, error: '매매동향: ' + String(e.message || e) }, 502, h); }
     }
+    if (url.pathname === '/index' && url.searchParams.get('k')) {   // 지수 하나만 (원/달러 5초 갱신용, 4초 저장)
+      const d = IXMAP[url.searchParams.get('k')];
+      if (!d) return json({ ok: false, error: '없는 지수예요' }, 400, h);
+      try {
+        const key = 'https://kis-index1.cache/' + d[0], hit = await caches.default.match(key);
+        if (hit) return json(await hit.json(), 200, h);
+        const body = { ok: true, t: Date.now(), item: await oneIndex(d, await getToken(env, ctx), env) };
+        ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=4' } })));
+        return json(body, 200, h);
+      } catch (e) { return json({ ok: false, error: '지수: ' + String(e.message || e) }, 502, h); }
+    }
     if (url.pathname === '/index') {
       try { return json(await indices(await getToken(env, ctx), env, ctx), 200, h); }
       catch (e) { return json({ ok: false, error: '지수: ' + String(e.message || e) }, 502, h); }
