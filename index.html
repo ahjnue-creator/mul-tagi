@@ -528,7 +528,7 @@ const PF=['acct','name','code','avg','qty','usdAvg','fx','tgt','tp'],OF=['fee','
 const M=new Set(['avg','qty','usdAvg','fx','tgt','tp']);
 const num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:0};
 const fmt=(n,d)=>n.toLocaleString('ko-KR',{maximumFractionDigits:d??(Math.abs(n)<100?2:0)});
-const pct=n=>(n>0?'+':'')+n.toFixed(2)+'%';
+const pct=n=>(n>0?'+':'')+n.toFixed(1)+'%';
 const sign=(n,d)=>(n>0?'+':'')+fmt(n,d);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const group=v=>{let s=String(v).replace(/[^\d.]/g,'');const k=s.indexOf('.');if(k>=0)s=s.slice(0,k+1)+s.slice(k+1).replace(/\./g,'');const [a,b]=s.split('.');const i=(a||'').replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,',');return b===undefined?i:(i||'0')+'.'+b};
@@ -765,7 +765,7 @@ const prevN={};function rN(k,v,s){const o=prevN[k];prevN[k]={v,s};if(!o||o.s===s
     h+=up?`<span class="dg u"><i>${x===' '?'&nbsp;':x}</i><i>${y}</i></span>`:`<span class="dg d"><i>${y}</i><i>${x===' '?'&nbsp;':x}</i></span>`}
   return `<span class="qn ${up?'fu':'fd'}">${h}</span>`}
 const qFor=c=>{const k=resolveCode(c);return k?quotes[k]:null};
-const qv=(s,m)=>{const q=qFor(s.d.code);if(liveCfg().on&&!q&&!qErr&&resolveCode(s.d.code))return `<span class="r"><span class="sk" style="display:block;width:78px;height:15px;margin-left:auto"></span><span class="sk" style="display:block;width:96px;height:12px;margin:6px 0 0 auto"></span></span>`;if(!liveCfg().on||!q||q.error)return'';const cc=v=>v>0?'up':v<0?'dn':'',c=cc(q.diff),pl=m&&m.na&&m.tq?(q.price-m.na)*m.tq:null;return `<span class="r"><b class="qp">${qNum(s.d.code,q.price)}<em class="${c}">(${q.rate>0?'+':''}${q.rate.toFixed(1)}%)</em></b>${pl!=null?`<small class="pl ${cc(pl)}">${sign(pl,0)}원<em>(${pl>0?'+':''}${((q.price/m.na-1)*100).toFixed(2)}%)</em></small>`:''}</span>`};
+const qv=(s,m)=>{const q=qFor(s.d.code);if(liveCfg().on&&!q&&!qErr&&resolveCode(s.d.code))return `<span class="r"><span class="sk" style="display:block;width:78px;height:15px;margin-left:auto"></span><span class="sk" style="display:block;width:96px;height:12px;margin:6px 0 0 auto"></span></span>`;if(!liveCfg().on||!q||q.error)return'';const cc=v=>v>0?'up':v<0?'dn':'',c=cc(q.diff),pl=m&&m.na&&m.tq?(q.price-m.na)*m.tq:null;return `<span class="r"><b class="qp">${qNum(s.d.code,q.price)}<em class="${c}">(${q.rate>0?'+':''}${q.rate.toFixed(1)}%)</em></b>${pl!=null?`<small class="pl ${cc(pl)}">${sign(pl,0)}원<em>(${pl>0?'+':''}${((q.price/m.na-1)*100).toFixed(1)}%)</em></small>`:''}</span>`};
 const tv=s=>{const q=liveCfg().on?qFor(s.d.code):null,ok=q&&!q.error,c=ok?(q.diff>0?'up':q.diff<0?'dn':''):'',ar=ok?(q.diff>0?'▲':q.diff<0?'▼':''):'';
   return `<span class="tcol c"><b>${ok?fmt(q.price,0):'–'}</b></span><span class="tcol c ${c}">${ok?ar+fmt(Math.abs(q.diff),0):'–'}</span><span class="tcol c ${c}">${ok?(q.rate>0?'+':'')+q.rate.toFixed(1)+'%':'–'}</span>`};
 const avLine=m=>m.na?`평단 ${fmt(m.na)}원`:'';
@@ -817,7 +817,7 @@ function renderHome(){try{renderNotes();loadHol()}catch(e){}
   const srtBtn=`<button type="button" class="gsort" data-gsort="1" aria-label="정렬 순서 바꾸기"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg>${(SRT.find(x=>x[0]===(S.lsort||'man'))||SRT[7])[1]}</button>`;
   const LH='<div class="lhead tcol"><span>종목</span><span>현재가</span><span>전일 대비</span><span>등락률</span><span></span></div>';
   const live=liveCfg().on,agg=list=>{let ev=0,cost=0,n=0,miss=0;list.forEach(({s,m})=>{if(!(m.tq>0))return;const q=live?qFor(s.d.code):null;if(q&&!q.error&&q.price){ev+=q.price*m.tq;cost+=m.cost;n++}else miss++});return{ev,cost,pl:ev-cost,n,miss}};
-  const T=agg(ord),cc=v=>v>0?'up':v<0?'dn':'',pr=a=>a.cost?(a.pl/a.cost*100):0,pct=a=>`${pr(a)>0?'+':''}${pr(a).toFixed(2)}%`;
+  const T=agg(ord),cc=v=>v>0?'up':v<0?'dn':'',pr=a=>a.cost?(a.pl/a.cost*100):0,pct=a=>`${pr(a)>0?'+':''}${pr(a).toFixed(1)}%`;
   const kr=agg(ord.filter(x=>kind(x.s)==='kr')),us=agg(ord.filter(x=>kind(x.s)==='us'));
   const line=(l,a)=>a.n?`<span>${l}</span><em>${rN('l:'+l+':ev',a.ev,fmt(a.ev,0)+'원')}</em><em class="${cc(a.pl)}">${rN('l:'+l+':pl',a.pl,sign(a.pl,0)+'원')}</em><em class="${cc(a.pl)} sxp">${rN('l:'+l+':pr',pr(a),'('+pct(a)+')')}</em>`:'';
   const monoH=$('stealthOn')?.checked,PAL=document.documentElement.classList.contains('th-summit')&&!monoH?['#ffd21f','#dce7f0','#7fa3c6','#ff5c66','#8d9bab','#56636f']:monoH?['#191f28','#4e5968','#8b95a1','#b0b8c1','#d1d6db','#e5e8eb']:['#3182f6','#00b493','#ffb331','#f04452','#8b5cf6','#c5ccd3'];
