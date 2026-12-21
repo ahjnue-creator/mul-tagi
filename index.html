@@ -465,6 +465,17 @@ html.glass .lk .pd{background:color-mix(in srgb,var(--card) 70%,transparent);bor
 .lkf{width:100%;margin-top:24px}.lkf h2{font-size:18px;margin:0 0 8px}.lkf p{text-align:left;margin-bottom:12px;color:var(--sub)}
 .lkf .dang{width:100%;background:#fff1f2;color:#c4313d;margin-top:18px}.lkf .pri2{width:100%;background:var(--blue);color:#fff;margin-top:10px}.lkf .bk{width:100%;background:var(--fill);color:var(--sub);margin-top:10px}
 select{width:100%;font:600 16px Pretendard,-apple-system,sans-serif;padding:13px 14px;border:0;border-radius:14px;background:var(--fill);color:var(--ink)}
+
+/* 패턴 점 잘 보이게: 가운데 점 진하게 + 항상 보이는 바깥 원 */
+html .lk .pd,html.glass .lk .pd{width:16px;height:16px;margin:-8px 0 0 -8px;background:color-mix(in srgb,var(--ink) 55%,transparent)!important;border:0!important;box-shadow:none}
+html .lk .pd::after{inset:-20px;border:1.5px solid color-mix(in srgb,var(--ink) 18%,transparent);background:color-mix(in srgb,var(--ink) 4%,transparent);transition:border-color .12s,background .12s,transform .12s}
+html .lk .pd.on,html.glass .lk .pd.on{background:var(--blue)!important;transform:scale(1.1)}
+html .lk .pd.on::after{border-color:color-mix(in srgb,var(--blue) 55%,transparent);background:color-mix(in srgb,var(--blue) 14%,transparent)}
+html .lk .pd.bad,html.glass .lk .pd.bad{background:var(--up)!important}
+html .lk .pd.bad::after{border-color:color-mix(in srgb,var(--up) 55%,transparent);background:color-mix(in srgb,var(--up) 12%,transparent)}
+html.th-summit .lk{--pat:var(--sun)}html.th-summit .lk .pd.on{background:var(--sun)!important}
+html.th-summit .lk .pd.on::after{border-color:color-mix(in srgb,var(--sun) 60%,transparent);background:color-mix(in srgb,var(--sun) 14%,transparent)}
+html.mono .lk .pd.on{background:var(--ink)!important}html.mono .lk .pd.on::after{border-color:color-mix(in srgb,var(--ink) 45%,transparent);background:color-mix(in srgb,var(--ink) 8%,transparent)}
 </style>
 <div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-label="잠금 화면"><div class="lk">
   <img class="ic" src="icon-192.png" alt="" width="64" height="64">
@@ -1465,7 +1476,7 @@ const LKT={pin:{unlock:'비밀번호를 입력해 주세요',verify:'지금 비�
   pattern:{unlock:'패턴을 그려 주세요',verify:'지금 패턴을 그려 주세요',set1:'새 패턴을 그려 주세요',set2:'한 번 더 그려 주세요'}};
 let lkHint='',lkSkip=false,lkType='pin',pSeq=[],pDraw=false,pPt=null;
 const PAT=264,PC=[44,132,220],patCenter=i=>[PC[i%3],PC[Math.floor(i/3)]];
-function patDraw(bad){const pts=pSeq.map(patCenter);if(pDraw&&pPt)pts.push(pPt);const col=bad?'var(--up)':'var(--blue)';
+function patDraw(bad){const pts=pSeq.map(patCenter);if(pDraw&&pPt)pts.push(pPt);const col=bad?'var(--up)':'var(--pat,var(--blue))';
   $('lkSvg').innerHTML=pts.length>1?`<polyline points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>`:'';
   [...$('lkPat').querySelectorAll('.pd')].forEach((d,i)=>{d.classList.toggle('on',pSeq.includes(i));d.classList.toggle('bad',!!bad&&pSeq.includes(i))})}
 function patAt(e){const r=$('lkPat').getBoundingClientRect(),k=PAT/r.width;return [(e.clientX-r.left)*k,(e.clientY-r.top)*k]}
