@@ -476,6 +476,14 @@ html .lk .pd.bad::after{border-color:color-mix(in srgb,var(--up) 55%,transparent
 html.th-summit .lk{--pat:var(--sun)}html.th-summit .lk .pd.on{background:var(--sun)!important}
 html.th-summit .lk .pd.on::after{border-color:color-mix(in srgb,var(--sun) 60%,transparent);background:color-mix(in srgb,var(--sun) 14%,transparent)}
 html.mono .lk .pd.on{background:var(--ink)!important}html.mono .lk .pd.on::after{border-color:color-mix(in srgb,var(--ink) 45%,transparent);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+
+.item.hsp{grid-template-columns:40px minmax(0,1fr) auto auto!important;column-gap:9px}
+.item.hsp .nm small.avl{font-size:11px;letter-spacing:-.3px}@media (max-width:385px){.item.hsp .nm small.avl{font-size:10.3px}}.item.hsp .nm b{font-size:15.5px}.msp{display:block;width:40px;height:26px}.msp svg{display:block;width:40px;height:26px;overflow:visible}
+.msp .ml{fill:none;stroke:var(--mute);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.msp .mf{fill:var(--mute);opacity:.10}.msp .mz{stroke:var(--mute);stroke-width:1;stroke-dasharray:2 2;opacity:.55;vector-effect:non-scaling-stroke}
+.msp svg.up .ml{stroke:var(--up)}.msp svg.up .mf{fill:var(--up);opacity:.13}
+.msp svg.dn .ml{stroke:var(--dn)}.msp svg.dn .mf{fill:var(--dn);opacity:.13}
+#vHome.mono .msp svg.up .ml{stroke:var(--ink)}#vHome.mono .msp svg.dn .ml{stroke:var(--mdn)}#vHome.mono .msp svg.up .mf{fill:var(--ink)}#vHome.mono .msp svg.dn .mf{fill:var(--mdn)}
 </style>
 <div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-label="잠금 화면"><div class="lk">
   <img class="ic" src="icon-192.png" alt="" width="64" height="64">
@@ -851,6 +859,25 @@ function placeAcPill(){const t=document.querySelector('#hList .actabs');if(!t)re
   else{g.style.left=b.offsetLeft+'px';g.style.width=b.offsetWidth+'px'}}
 function fitSumx(){document.querySelectorAll('#hList .sumx').forEach(x=>{let f=13;x.style.fontSize='';while(x.scrollWidth>x.clientWidth+1&&f>9){f-=.5;x.style.fontSize=f+'px'}})}
 addEventListener('resize',()=>fitSumx());
+
+// 메인 목록 왼쪽 작은 당일 차트 (1분봉 + 실시간 현재가, 전일 종가 점선)
+const MSP={at:{},busy:0};
+function mspOn(){return liveCfg().on}
+function mspSvg(code){if(!code)return'';const b=CH.data['1m:'+code],q=qFor(code);let pts=b&&b.ok&&Array.isArray(b.pts)?b.pts.filter(p=>p&&p.c>0):[];
+  if(pts.length){const d=String(pts[pts.length-1].t).slice(0,8);pts=pts.filter(p=>String(p.t).slice(0,8)===d)}
+  let a=pts.map(p=>+p.c);if(q&&!q.error&&q.price>0&&a.length)a.push(+q.price);
+  if(a.length<2)return'<svg viewBox="0 0 48 30" aria-hidden="true"><line x1="2" y1="15" x2="46" y2="15" class="mz"/></svg>';
+  const pc=q&&!q.error&&q.diff!=null?q.price-q.diff:a[0];if(a.length>160){const k=a.length/160,b2=[];for(let i=0;i<160;i++)b2.push(a[Math.floor(i*k)]);b2.push(a[a.length-1]);a=b2}
+  const lo=Math.min(...a,pc),hi=Math.max(...a,pc),r=hi-lo||1,X=i=>(1+i/(a.length-1)*46).toFixed(1),Y=v=>(27-(v-lo)/r*24).toFixed(1);
+  const c=a[a.length-1]>pc?'up':a[a.length-1]<pc?'dn':'fl',L=a.map((v,i)=>X(i)+','+Y(v)).join(' ');
+  return`<svg viewBox="0 0 48 30" aria-hidden="true" class="${c}"><line x1="0" y1="${Y(pc)}" x2="48" y2="${Y(pc)}" class="mz"/><polygon points="${X(0)},30 ${L} ${X(a.length-1)},30" class="mf"/><polyline points="${L}" class="ml"/></svg>`}
+function mspPaint(){if(view!=='home')return;document.querySelectorAll('#hList [data-msp]').forEach(e=>{const h=mspSvg(e.dataset.msp);if(e.innerHTML!==h)e.innerHTML=h})}
+async function mspLoad(){const c=liveCfg();if(!c.on||!c.url||!c.key||MSP.busy||view!=='home')return;MSP.busy=1;
+  try{const codes=[...new Set(S.stocks.map(s=>resolveCode(s.d.code)).filter(Boolean))].filter(k=>!(MSP.at[k]&&Date.now()-MSP.at[k]<180000));
+    for(const code of codes){if(view!=='home')break;MSP.at[code]=Date.now();const k='1m:'+code;
+      if(!(CH.data[k]&&Date.now()-CH.at[k]<60000)){try{const r=await fetch(`${c.url}/chart?code=${encodeURIComponent(code)}&t=1m`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok&&Array.isArray(b.pts)){CH.data[k]=b;CH.at[k]=Date.now()}}catch(e){}}
+      mspPaint();await new Promise(r=>setTimeout(r,600))}}finally{MSP.busy=0}}
+setInterval(()=>{if(view==='home'&&!document.hidden){mspPaint();mspLoad()}},5000);setTimeout(mspLoad,1500);
 function renderHome(){try{renderNotes();loadHol()}catch(e){}
   const o=optNow(),ms=S.stocks.map((s,i)=>({i,s,m:metrics({...s.d,buys:[]},o)}));
   const mono=$('stealthOn').checked;$('vHome').classList.toggle('mono',mono);document.documentElement.classList.toggle('mono',mono);$('monoSw').checked=mono;
@@ -865,7 +892,7 @@ function renderHome(){try{renderNotes();loadHol()}catch(e){}
   const acCh='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:4px;vertical-align:-1px"><path d="M9 6l6 6-6 6"/></svg>';
   const acTabs=!useAc?'':!acExp?`<div class="acwrap"><div class="actabs col"><span class="acgl"></span><button type="button" class="on" data-hacx="1" aria-expanded="false" aria-label="계좌 고르기">${S.homeAc?esc(acLabel(S.homeAc)):'전체'}${acCh}</button></div></div>`:`<div class="acwrap"><div class="actabs exp${acAnim?' anim':''}"><span class="acgl"></span><button type="button" data-hac="" class="${S.homeAc?'':'on'}">전체</button>${acL.map(a=>`<button type="button" data-hac="${esc(a)}" class="${S.homeAc===a?'on':''}">${esc(acLabel(a))}</button>`).join('')}</div></div>`;acAnim=false;if(!hidL.length)showHid=false;
   const empty=!ord.length&&!hidL.length;
-  const dayCls=s=>{if(!liveCfg().on)return'';const q=qFor(s.d.code);if(!q||q.error)return'';return q.diff>0?' dU':q.diff<0?' dD':''};const rowH=({i,s,m})=>`<div class="srow"><button type="button" class="shid" data-hidstock="${i}" aria-label="${esc(nameOf(s))} ${s.hid?'보이기':'숨기기'}">${s.hid?EYE:EYEX}<span>${s.hid?'보이기':'숨기기'}</span></button><button type="button" class="sdel" data-delstock="${i}" aria-label="${esc(nameOf(s))} 삭제"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg><span>삭제</span></button><button type="button" class="item${mqW.matches&&i===S.sel?' sel':''}${dayCls(s)}" data-open="${i}"><span class="nm"><b>${esc(nameOf(s))}</b><small class="avl"><span class="tci">${esc((s.d.code||'').replace(/^(NAS|NYS|AMS):/,''))}${s.d.code&&m.na?' · ':''}</span>${avLine(m)}</small></span>${qv(s,m)}${tv(s)}<span class="chev" aria-hidden="true">›</span></button></div>`;
+  const dayCls=s=>{if(!liveCfg().on)return'';const q=qFor(s.d.code);if(!q||q.error)return'';return q.diff>0?' dU':q.diff<0?' dD':''};const rowH=({i,s,m})=>`<div class="srow"><button type="button" class="shid" data-hidstock="${i}" aria-label="${esc(nameOf(s))} ${s.hid?'보이기':'숨기기'}">${s.hid?EYE:EYEX}<span>${s.hid?'보이기':'숨기기'}</span></button><button type="button" class="sdel" data-delstock="${i}" aria-label="${esc(nameOf(s))} 삭제"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg><span>삭제</span></button><button type="button" class="item${mqW.matches&&i===S.sel?' sel':''}${dayCls(s)}${mspOn()?' hsp':''}" data-open="${i}">${mspOn()?`<span class="msp" data-msp="${esc(resolveCode(s.d.code)||'')}">${mspSvg(resolveCode(s.d.code))}</span>`:''}<span class="nm"><b>${esc(nameOf(s))}</b><small class="avl"><span class="tci">${esc((s.d.code||'').replace(/^(NAS|NYS|AMS):/,''))}${s.d.code&&m.na?' · ':''}</span>${avLine(m)}</small></span>${qv(s,m)}${tv(s)}<span class="chev" aria-hidden="true">›</span></button></div>`;
   const kind=s=>{const c=resolveCode(s.d.code);return !c?'etc':c.includes(':')?'us':'kr'};
   const G=(usFirst()?[['us','해외'],['kr','국내']]:[['kr','국내'],['us','해외']]).concat([['etc','종목코드 없음']]).map(([k,l])=>[l,ord.filter(x=>kind(x.s)===k)]).filter(g=>g[1].length);
   {const so=S.lsort||'man';if(so!=='man'){const lv=liveCfg().on,qv2=s=>{const q=lv?qFor(s.d.code):null;return q&&!q.error&&q.price?q:null};
