@@ -244,20 +244,21 @@ async function chart(code, t, token, env, ctx) {
   if (code.startsWith('IX:')) {
     pts = await idxChart(code.slice(3).toLowerCase(), t, token, env);
   } else if (code.includes(':')) {
-    const [excd, sym] = code.split(':');
-    pts = t === '1m' ? await usMinutes(excd, sym, token, env) : await usPeriod(excd, sym, t, token, env);
+    const [excd, sym] = code.split(':'); let last = null;
+    if (t === 'S') { const r = await usSession(excd, sym, token, env); last = r.last; pts = r.rows.map(p => ({ t: p.t, o: p.c, h: p.c, l: p.c, c: p.c })); }
+    else pts = t === '1m' ? await usMinutes(excd, sym, token, env) : await usPeriod(excd, sym, t, token, env);
     await sleep(80);
     const q = await withRetry(() => overseas(excd, sym, token, env));   // 원화로 바꾸기 위한 환율
     const fx = q.fx || 0;
     // 환율을 못 받으면 달러 그대로 보내지 않고 오류로 돌려준다 (달러·원화가 섞인 차트 방지, 저장도 안 함)
     if (!fx) throw new Error('환율을 받지 못했어요. 잠시 뒤 다시 시도해 주세요');
     pts = pts.map(p => ({ ...p, o: p.o * fx, h: p.h * fx, l: p.l * fx, c: p.c * fx }));
-    extra = { cur: 'USD', fx };
+    extra = { cur: 'USD', fx, ...(last ? { last: { t: last.t, c: last.c * fx } } : {}) };
   } else {
     pts = t === '1m' ? await krMinutes(code, token, env) : await krPeriod(code, t, token, env);
   }
   const body = { ok: true, t: Date.now(), pts, ...extra };
-  const ttl = t === '1m' ? 20 : t === 'D' ? 300 : 3600;
+  const ttl = t === '1m' ? 20 : t === 'S' ? 60 : t === 'D' ? 300 : 3600;
   ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${ttl}` } })));
   return body;
 }
@@ -309,8 +310,9 @@ async function krIdxDay(iscd, token, env) {
 }
 // 미국 지수 하루치: 지수 분봉은 장 초반 102개만 와서, 같은 지수를 따르는 ETF의 5분봉 모양을 지수 값에 맞춰 쓴다
 const US_PROXY = { nasdaq: ['NAS', 'QQQ'], sp500: ['AMS', 'SPY'], dow: ['AMS', 'DIA'], sox: ['NAS', 'SOXX'] };
-async function usIdxProxy(key, token, env) {
-  const [excd, sym] = US_PROXY[key];
+async function usIdxProxy(key, token, env) { return (await usSession(...US_PROXY[key], token, env)).rows; }
+// 미국 종목의 마지막 정규장 5분봉(rows)과, 장외를 포함한 가장 최근 봉(last)
+async function usSession(excd, sym, token, env) {
   // 주간거래(한국 낮)·프리/애프터 봉은 빼고 정규장(한국 시간 22:30~06:00 사이) 봉만 쓴다
   // 정규장 = 뉴욕 09:30~16:00. 서머타임 여부에 따라 한국 시간 시작이 23:30(겨울) 또는 22:30(여름)
   const etOff = d => { try { return 17 - +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), 17))); } catch (e) { return 5; } };
@@ -345,12 +347,13 @@ async function usIdxProxy(key, token, env) {
     next = '1'; keyb = lr.xymd + lr.xhms; await sleep(80);
   }
   const rg = [...all.values()].filter(p => reg(p.t));
-  if (!rg.length) return [];
+  const newest = [...all.values()].reduce((m, p) => !m || p.t > m.t ? p : m, null);
+  if (!rg.length) return { rows: [], last: newest };
   const last = rg.reduce((m, p) => p.t > m ? p.t : m, '');
   const o0 = openAbs(last);
   const rows = rg.filter(p => mins(p.t) >= o0 && mins(p.t) <= o0 + 390).sort((a, b) => a.t < b.t ? -1 : 1);
   // ETF 가격 그대로 보낸다. 지수 값에 맞추는 환산은 지수 현재값을 아는 앱에서 한다
-  return rows;
+  return { rows, last: newest };
 }
 // 해외 지수 분봉: 다우(.DJI)처럼 분봉 코드가 다를 수 있어 몇 가지를 차례로 시도
 async function usIdxMin(kind, iscd, token, env) {
@@ -543,7 +546,7 @@ export default {
     if (url.pathname === '/chart') {
       const c = (url.searchParams.get('code') || '').trim().toUpperCase(), t = url.searchParams.get('t') || 'D';
       if (!(/^[0-9A-Z]{6}$/.test(c) || /^(NAS|NYS|AMS):[A-Z0-9.\-]{1,12}$/.test(c) || /^IX:[A-Z0-9]{2,12}$/.test(c))) return json({ ok: false, error: '종목코드가 잘못됐어요' }, 400, h);
-      if (!['1m', 'D', 'W', 'M', 'Y'].includes(t)) return json({ ok: false, error: '차트 종류가 잘못됐어요' }, 400, h);
+      if (!(['1m', 'D', 'W', 'M', 'Y'].includes(t) || (t === 'S' && /^(NAS|NYS|AMS):/.test(c)))) return json({ ok: false, error: '차트 종류가 잘못됐어요' }, 400, h);
       try { return json(await chart(c, t, await getToken(env, ctx), env, ctx), 200, h); }
       catch (e) { return json({ ok: false, error: '차트: ' + String(e.message || e) }, 502, h); }
     }
