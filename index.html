@@ -908,15 +908,19 @@ function ixSparkT(k,pts,up,ref,live){const ts=pts.map(p=>String(p.t)),S=ixSess(k
   const hh=m=>{m=((m%1440)+1440)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
   const lab=`<div class="ixdt">${[0,.25,.5,.75,1].map((f,j)=>`<i class="d${j}">${hh(S.o+S.sh+Math.round(S.sp*f/5)*5)}</i>`).join('')}</div>`;
   return `<div class="ixsp">${svg}${dot}</div>${lab}`}
+// 주요지수 화면을 다시 그릴 때 스크롤이 튀지 않게: 같은 내용이면 건너뛰고, 손가락으로 스크롤 중이면 끝난 뒤에 그리고, 그린 뒤 스크롤 위치를 되돌린다
+let ixScrT=0,ixPend=null;addEventListener('scroll',()=>{ixScrT=Date.now()},{passive:true});
+function ixPut(box,h){if(box._h===h)return;if(view==='idx'&&box._h&&(touchBusy()||Date.now()-ixScrT<700)){clearTimeout(ixPend);ixPend=setTimeout(()=>{if(view==='idx')renderIdx()},600);return}
+  const y=scrollY,mh=box.offsetHeight;box.style.minHeight=mh+'px';box._h=h;box.innerHTML=h;box.style.minHeight='';if(Math.abs(scrollY-y)>1)scrollTo(0,y)}
 function ixLive(k){return k==='kospi'||k==='kosdaq'?marketOpen()&&(()=>{const d=kstNow(),m=d.getUTCHours()*60+d.getUTCMinutes();return m>=540&&m<=930})():k==='usdkrw'?true:usOpen()}
 function renderIdx(){const box=$('ixBody');if(!box)return;const c=liveCfg();
-  if(!c.on||!c.url||!c.key){box.innerHTML='<div class="ixm">설정에서 실시간 시세를 켜면<br>주요지수가 보여요</div>';return}
+  if(!c.on||!c.url||!c.key){box._h='';box.innerHTML='<div class="ixm">설정에서 실시간 시세를 켜면<br>주요지수가 보여요</div>';return}
   const map={};(IX?.items||[]).forEach(x=>map[x.key]=x);const sk=!IX;
-  box.innerHTML=IXG.map(([g,keys])=>`<div class="ixh">${g}</div><div class="ix">${keys.map(k=>{const x=map[k];
+  const _h=IXG.map(([g,keys])=>`<div class="ixh">${g}</div><div class="ix">${keys.map(k=>{const x=map[k];
     if(sk)return `<div class="ixc"><span class="sk" style="width:60px;height:13px"></span><b><span class="sk" style="width:110px;height:22px"></span></b><small><span class="sk" style="width:90px;height:12px"></span></small><span class="sk" style="display:block;width:100%;height:30px;margin-top:8px"></span></div>`;
     if(!x||x.error||!x.price)return `<div class="ixc"><span>${esc(x?.name||k)}</span><b>–</b><div class="ixe">받지 못했어요</div></div>`;
     const up=x.diff>0,dn=x.diff<0,cl=up?'up':dn?'dn':'',ar=up?'▲':dn?'▼':'',day=IXD[k]?.pts?.length>=(k==='usdkrw'?2:5),dpts=day?ixScale(k,IXD[k].pts,x.price):null;let sp,sd,ref=null;if(day){let a=IXD[k].pts;const st=Math.ceil(a.length/90);if(st>1)a=a.filter((_,i)=>i%st===0||i===a.length-1);sp=a.map(p=>+p.c);sd=a.map(p=>String(p.t));ref=x.price-x.diff}else{sp=(x.spark||[]).slice(-22);sd=(x.sd||[]).slice(-22);if(sp.length&&Math.abs(sp[sp.length-1]-x.price)>1e-9){sp.push(x.price);sd.push('')}}
-    return `<div class="ixc" data-ix="${k}" role="button" tabindex="0"><span>${esc(x.name)}</span><b class="${cl}">${f2(x.price)}${k==='usdkrw'?'원':''}</b><small class="${cl}">${ar}${f2(Math.abs(x.diff))} (${x.rate>0?'+':''}${(+x.rate||0).toFixed(2)}%)</small>${(day&&ixSparkT(k,dpts,x.diff>=0,ref,ixLive(k)))||(!day&&!IXF[k]?ixPh(k):ixSpark(sp,x.diff>=0,ref)+ixDates(sd,sp.length))}</div>`}).join('')}</div>`).join('')+`<p class="ixn">${ixErr?esc(ixErr):IX?`작은 그래프는 ${Object.keys(IXF).length?'하루 흐름(일부는 최근 한 달) · 점선은 전일 종가':'하루 흐름 · 점선은 전일 종가'} · 원/달러는 앱을 켜 둔 동안 기록 · ${hm(IX.t)} 기준`:''}</p>`}
+    return `<div class="ixc" data-ix="${k}" role="button" tabindex="0"><span>${esc(x.name)}</span><b class="${cl}">${f2(x.price)}${k==='usdkrw'?'원':''}</b><small class="${cl}">${ar}${f2(Math.abs(x.diff))} (${x.rate>0?'+':''}${(+x.rate||0).toFixed(2)}%)</small>${(day&&ixSparkT(k,dpts,x.diff>=0,ref,ixLive(k)))||(!day&&!IXF[k]?ixPh(k):ixSpark(sp,x.diff>=0,ref)+ixDates(sd,sp.length))}</div>`}).join('')}</div>`).join('')+`<p class="ixn">${ixErr?esc(ixErr):IX?`작은 그래프는 ${Object.keys(IXF).length?'하루 흐름(일부는 최근 한 달) · 점선은 전일 종가':'하루 흐름 · 점선은 전일 종가'} · 원/달러는 앱을 켜 둔 동안 기록 · ${hm(IX.t)} 기준`:''}</p>`;ixPut(box,_h)}
 // 원/달러만 5초마다 따로 갱신 (주요지수 화면을 보고 있을 때만)
 // 원/달러 하루 흐름: 한투가 환율 분봉을 주지 않아서, 앱이 받은 값을 1분 단위로 직접 기록한다 (앱을 켜 둔 동안만)
 // 외환시장(09:00~다음날 02:00)을 하루로 묶기 위해 날짜는 '한국 시간 - 9시간' 기준
