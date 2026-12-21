@@ -195,26 +195,11 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
   #nh .lt{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute);margin-top:12px;flex-wrap:wrap}#nh .split{margin-top:8px;font-size:13px;font-weight:600;color:var(--sub)}#nh .split small{display:block;font-size:12px;color:var(--mute);font-weight:500;margin-top:2px}
   .wbx{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.wbl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);font-weight:600}
   .wbe{margin-top:8px;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--ink) 4%,transparent);font-size:14px;color:var(--mute);text-align:center;line-height:1.5}
-  .hero .big{font-size:28px;margin:8px 0 2px;color:var(--blue)}html.mono .hero .big{color:var(--ink)}
-  .hero.noin .big,.hero.noin .chg,.hero.noin .scale,.hero.noin .stats,.hero.noin .st{display:none}.hero:not(.noin) .wbe{display:none}
-  .hero #live{display:none!important}
+  .simres .big{font-size:28px;margin:8px 0 2px;color:var(--blue)}html.mono .simres .big{color:var(--ink)}
+  .simres.noin .big,.simres.noin .chg,.simres.noin .scale,.simres.noin .stats,.simres.noin .st{display:none}.simres:not(.noin) .wbe{display:none}
+  .simres #live{display:none!important}
   </style>
   <div id="nh"></div>
-  <div class="wbx"><div class="wbl"><span id="wbT">물타기 계산</span><span class="st"><span class="dot" id="sDot"></span><span id="sTxt">입력 대기 중</span></span></div>
-  <div class="wbe" id="wbE">아래에 추가 매수나 매도를 입력하면<br>바뀐 평단을 여기서 보여 드려요</div>
-  <div class="big" id="oNew">–</div>
-  <div class="chg" id="oChg">현재 보유 정보를 입력해 주세요</div>
-  <div class="live" id="live" hidden><div class="lp" id="lp"></div><div class="lm" id="lm"></div><div class="lt" id="lt"></div></div>
-  <div class="scale" id="scale"><div class="track"></div><div class="fillbar" id="fillbar"></div></div>
-  <div class="stats">
-    <div><span>총 보유 수량</span><b id="oQty">–</b></div>
-    <div><span id="oCostL">총 매수 금액</span><b id="oCost">–</b></div>
-    <div><span>추가 매수 금액</span><b id="oPL">–</b></div>
-    <div><span id="oBEl">매도 금액</span><b id="oBE">–</b></div>
-    <div id="oRealW" hidden style="grid-column:1/-1"><span>실현 손익</span><b id="oReal">–</b></div>
-  </div>
-  <div class="cmp" id="oCmp" hidden></div>
-  </div>
 </section>
 <section class="chs" id="chSec" hidden>
   <div class="chtop"><b>차트</b><button type="button" class="chpro" id="chPro" role="switch" aria-checked="true"><i aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>자세한 차트</button></div>
@@ -223,9 +208,10 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
   <div class="chtabs" id="chTabs"></div>
   <div class="chdd" id="chMin" hidden role="menu"><button type="button" data-mi="1" role="menuitemradio">1분</button><button type="button" data-mi="3" role="menuitemradio">3분</button><button type="button" data-mi="5" role="menuitemradio">5분</button></div>
 </section>
-<section id="dsSec" class="dsS" hidden></section>
+<nav class="ctabs" id="ctabs" role="tablist" aria-label="종목 메뉴"><button type="button" role="tab" data-ct="hold">내 보유</button><button type="button" role="tab" data-ct="sim">평단 계산</button><button type="button" role="tab" data-ct="ds">일별 시세</button></nav>
+<section id="dsSec" class="dsS ct-ds" hidden></section>
 
-<section>
+<section class="ct-hold">
   <h2>현재 보유</h2>
   <style>
   .acrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px 14px;padding:0 2px}
@@ -280,13 +266,30 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 .hsl li{flex-direction:column;align-items:stretch!important;gap:8px!important}.hsl .hh{display:flex;justify-content:space-between;align-items:baseline}.hsl .hh b{font-size:15px}.hsl .hh time{font-size:12px;color:var(--mute)}.hsl .tr{display:flex;flex-wrap:wrap;gap:6px}.hsl .tr span{font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--up)}.hsl .tr span.s{background:color-mix(in srgb,var(--dn) 14%,transparent);color:var(--dn)}.hsl .ch{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:13px;color:var(--sub)}.hsl .ch em{font-style:normal;color:var(--ink);font-weight:600}.hsl .ac{display:flex;gap:8px;justify-content:flex-end}.hsl .ac button{min-height:30px;padding:0 12px;border-radius:15px;background:var(--fill);color:var(--sub);font-size:12px;font-weight:700}.hsl .ac button.rv{color:var(--blue)}
 .cfmh{font-size:13px;color:var(--sub);margin:-4px 0 12px;line-height:1.5}.cfmh b{color:var(--blue)}.cfm{width:100%;min-height:50px;margin-top:12px;border-radius:14px;font-size:16px;font-weight:700}.cfm:disabled{opacity:.4}.cfm small{display:block;font-size:12px;font-weight:600;opacity:.85;margin-top:1px}
 </style>
-<section>
+<section class="ct-sim">
   <div class="simh"><h2>평단 시뮬레이션</h2><button type="button" class="hisb" id="hisBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>이력<span id="hisN"></span></button></div>
   <p class="cfmh">여기서는 계산만 해요. 실제로 사고팔았다면 <b>확정</b>을 눌러야 내 보유와 메인 화면에 반영돼요.</p>
+  <div class="smode" role="tablist" aria-label="계산 종류"><button type="button" role="tab" data-sm="w" class="on">물타기</button><button type="button" role="tab" data-sm="c">손절 후 물타기</button></div>
   <div id="buys"></div>
-  <div class="adds"><button class="add" id="addBtn" type="button">+ 매수 추가</button><button class="add s" id="addSell" type="button">+ 매도 추가</button></div>
+  <div class="adds one"><button class="add" id="addBtn" type="button">+ 매수 추가</button></div>
+  <div class="wbx simres noin" id="simRes"><div class="wbl"><span id="wbT">계산 결과</span><span class="st"><span class="dot" id="sDot"></span><span id="sTxt">입력 대기 중</span></span></div>
+  <div class="wbe" id="wbE">아래에 추가 매수나 매도를 입력하면<br>바뀐 평단을 여기서 보여 드려요</div>
+  <div class="big" id="oNew">–</div>
+  <div class="chg" id="oChg">현재 보유 정보를 입력해 주세요</div>
+  <button type="button" class="sdet" id="sDet" aria-expanded="false">자세히 보기<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div class="live" id="live" hidden><div class="lp" id="lp"></div><div class="lm" id="lm"></div><div class="lt" id="lt"></div></div>
+  <div class="scale" id="scale"><div class="track"></div><div class="fillbar" id="fillbar"></div></div>
+  <div class="stats">
+    <div><span>총 보유 수량</span><b id="oQty">–</b></div>
+    <div><span id="oCostL">총 매수 금액</span><b id="oCost">–</b></div>
+    <div><span>추가 매수 금액</span><b id="oPL">–</b></div>
+    <div><span id="oBEl">매도 금액</span><b id="oBE">–</b></div>
+    <div id="oRealW" hidden style="grid-column:1/-1"><span>실현 손익</span><b id="oReal">–</b></div>
+  </div>
+  <div class="cmp" id="oCmp" hidden></div>
+  </div>
   <button class="copy pri cfm" id="cfmBtn" type="button" disabled>확정하고 내 보유에 반영</button>
-  <p class="hint">위에서부터 순서대로 계산해요. 팔고 다시 사려면 ‘매도’ 줄 다음에 ‘매수’ 줄을 두세요. 판 주식은 평단을 바꾸지 않고 수량만 줄여요.</p>
+  <p class="hint" id="simHint">추가로 살 가격과 수량을 넣으면 바뀐 평단을 계산해요.</p>
 </section>
 
 <style>
@@ -315,7 +318,7 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 .res .st{margin-bottom:8px;background:var(--card)}
 .reset{width:100%;background:var(--fill);color:var(--sub);margin-top:12px}
 </style>
-<section>
+<section class="ct-sim">
   <h2>목표 평단 역산</h2>
   <div class="g2">
     <div><label for="tgt">목표 평균단가</label><input id="tgt" inputmode="decimal" placeholder="0원"></div>
@@ -323,8 +326,8 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
   </div>
   <div class="res" id="oTgt"></div>
 </section>
-<div class="g2"><button class="reset" id="resetBtn" type="button">입력값 지우기</button><button class="reset" id="delBtn" type="button" style="color:var(--up)">종목 삭제</button></div>
-<p class="hint" style="padding:0 4px">홈 화면에 추가하기: 사파리에서 이 페이지를 열고 공유 버튼 → ‘홈 화면에 추가’. 입력값은 이 기기에만 저장돼요.</p>
+<div class="g2 ct-hold"><button class="reset" id="resetBtn" type="button">입력값 지우기</button><button class="reset" id="delBtn" type="button" style="color:var(--up)">종목 삭제</button></div>
+<p class="hint ct-hold" style="padding:0 4px">홈 화면에 추가하기: 사파리에서 이 페이지를 열고 공유 버튼 → ‘홈 화면에 추가’. 입력값은 이 기기에만 저장돼요.</p>
 </div>
 </main>
 
@@ -512,7 +515,7 @@ select{width:100%;font:600 16px Pretendard,-apple-system,sans-serif;padding:13px
   main{max-width:1240px;padding:16px 24px 80px}
   #vCalc:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}
   #vCalc>.top,#vCalc>.chips{grid-column:1/-1}
-  #vCalc>.chips{grid-row:1}#vCalc>#chSec{grid-column:1/-1;grid-row:2}#vCalc>#chSec .chbox{height:380px}#vCalc>.hero{grid-column:1;grid-row:3/span 8;position:sticky;top:16px}
+  #vCalc>.chips{grid-row:1}#vCalc>#chSec{grid-column:1/-1;grid-row:2}#vCalc>#chSec .chbox{height:380px}#vCalc>.ctabs{grid-column:2;grid-row:3}#vCalc>.hero{grid-column:1;grid-row:3/span 8;position:sticky;top:16px}
   #vCalc>section:not(.hero),#vCalc>.g2,#vCalc>p{grid-column:2}
   .big{font-size:46px}
 }
@@ -525,6 +528,22 @@ html.mono{--mdn:color-mix(in srgb,var(--ink) 45%,var(--card))}
 .gwrap{display:grid;grid-template-rows:1fr;transition:grid-template-rows .3s ease}.gwrap>.gcard{min-height:0;overflow:hidden}.grp.gclosed .gwrap{grid-template-rows:0fr}.grp.gclosed .gwrap>.gcard{margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;border-width:0}
 .syin{display:block;width:100%;text-align:left!important;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:12px;margin:0 0 8px}
 .sych{margin:6px 0 12px;padding:12px;border-radius:14px;background:var(--fill);display:flex;flex-direction:column;gap:8px}.sych p{margin:0;font-size:14px;color:var(--ink);line-height:1.5}.sych small{font-size:12px;color:var(--sub);line-height:1.5}.sych .copy{width:100%}
+.smode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 14px;border-radius:14px;background:var(--fill)}.smode button{min-height:40px;border-radius:11px;background:transparent;color:var(--mute);font-size:15px;font-weight:700}.smode button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.adds.one{grid-template-columns:1fr}
+.pmseg{display:inline-flex;margin-left:6px;padding:2px;border-radius:8px;background:var(--fill);vertical-align:middle}.pmseg button{min-height:24px;padding:0 9px;border-radius:6px;font-size:12px;font-weight:700;background:transparent;color:var(--mute)}.pmseg button.on{background:var(--card);color:var(--blue);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.row input.ro{color:var(--blue);background:color-mix(in srgb,var(--blue) 7%,var(--fill))}
+.allq{margin-left:6px;min-height:24px;padding:0 9px;border-radius:8px;font-size:12px;font-weight:700;background:var(--fill);color:var(--sub);vertical-align:middle}
+.rh .tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:7px;margin-left:2px}.rh .tag.s{background:color-mix(in srgb,var(--dn) 14%,transparent);color:var(--dn)}.rh .tag.b{background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--up)}
+.simres{margin-top:16px}
+.ctabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:4px;margin:14px 0 2px;border-radius:15px;background:color-mix(in srgb,var(--card) 70%,transparent)}
+.ctabs button{min-height:38px;padding:0 4px;border-radius:11px;background:transparent;color:var(--mute);font-size:14px;font-weight:700;white-space:nowrap}
+.ctabs button.on{background:var(--blue);color:#fff}html.th-summit .ctabs button.on{background:var(--sun);color:#2c3540}html.mono .ctabs button.on{background:var(--ink);color:var(--card)}
+.ctabs button[hidden]{display:none}
+html:not([data-ct="sim"]) .ct-sim,html:not([data-ct="ds"]) .ct-ds,html:not([data-ct="hold"]) .ct-hold{display:none!important}
+
+.sdet{display:inline-flex;align-items:center;gap:4px;margin-top:10px;min-height:30px;padding:0 12px;border-radius:15px;background:var(--fill);color:var(--sub);font-size:13px;font-weight:700}.sdet svg{transition:transform .25s}
+.simres.open .sdet svg{transform:rotate(180deg)}.simres.noin .sdet{display:none}
+.simres:not(.open) .stats,.simres:not(.open) #oCmp{display:none!important}
 </style>
 <script>
 {
@@ -550,7 +569,7 @@ const fieldsNow=()=>{const d={buys:buys.map(b=>({...b}))};PF.forEach(i=>d[i]=$(i
 const optNow=()=>{const o={};OF.forEach(i=>o[i]=$(i).value);C.forEach(i=>o[i]=$(i).checked);return o};
 function applyTheme(){const t=$('themeSel').value,h=document.documentElement;h.classList.toggle('th-navy',t==='navy');h.classList.toggle('th-summit',t==='summit');document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=t==='navy'?'#0f1b2d':t==='summit'?'#2c3540':m.media.includes('dark')?'#16181b':'#e3e6ea')}
 function applyOpt(o){OF.forEach(i=>$(i).value=o[i]??'');C.forEach(i=>$(i).checked=!!o[i]);applyTheme()}
-function applyStock(d){PF.forEach(i=>$(i).value=M.has(i)?group(d[i]??''):(d[i]??''));buys=d.buys?.length?d.buys.map(b=>({...b})):[{p:'',q:''}];drawRows();calc();acOpen=false;drawAcct()}
+function applyStock(d){PF.forEach(i=>$(i).value=M.has(i)?group(d[i]??''):(d[i]??''));buys=d.buys?.length?d.buys.map(b=>({...b})):[{p:'',q:''}];drawRows();calc();acOpen=false;drawAcct();try{ctSync()}catch(e){}}
 const BKP='STOCKCAL1:';
 const b64e=t=>{const u=new TextEncoder().encode(t);let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(b)};
 const b64d=t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)));
@@ -655,13 +674,23 @@ function select(i){save();S.sel=i;applyStock(cur().d);drawChips();$('chips').que
 
 const isUS=c=>(resolveCode(c)||'').includes(':');
 const fxOf=(d,code)=>num(d?.fx)||qFor(code)?.fx||0;
-function drawRows(){const us=isUS($('code').value);
-  $('buys').innerHTML=buys.map((b,i)=>{const sl=b.t==='s';return `<div class="row">
-    <div class="rh"><span class="dot" id="bd${i}"></span><b>${i+1}차 ${sl?'매도':'매수'}</b>
-    <div class="seg" role="group" aria-label="${i+1}차 종류"><button type="button" data-seg="${i}" data-t="b" class="${sl?'':'on'}">매수</button><button type="button" data-seg="${i}" data-t="s" class="${sl?'on':''}">매도</button></div>
-    <button type="button" class="del" data-del="${i}" aria-label="${i+1}차 삭제">✕</button></div>
-    <div class="g2"><div><label for="bp${i}">${sl?'매도가':'매수가'}${us&&b.cur==='USD'?` <button type="button" class="curb" data-cur="${i}">$ 달러 → 원화로</button>`:''}</label><input id="bp${i}" data-i="${i}" data-k="p" inputmode="decimal" placeholder="${us&&b.cur==='USD'?'$0.00':'0원'}"></div>
-    <div><label for="bq${i}">${sl?'매도 수량':'수량'}</label><input id="bq${i}" data-i="${i}" data-k="q" inputmode="decimal" placeholder="0주"></div></div>
+// 평단 시뮬레이션: 물타기(매수만) / 손절 후 물타기(먼저 매도 → 다시 매수)
+const simMode=()=>buys.some(b=>b.t==='s')?'c':'w';
+const curPx=()=>{const q=qFor($('code').value);return q&&!q.error&&q.price?group(String(Math.round(q.price))):''};
+function simCur(){let ch=false;buys.forEach((b,i)=>{if(b.pm==='cur'){const v=curPx();if(v&&v!==b.p){b.p=v;const el=$('bp'+i);if(el)el.value=v;ch=true}}});if(ch&&!$('vCalc').hidden)calc()}
+function drawRows(){const us=isUS($('code').value),m=simMode(),nb=buys.filter(b=>b.t!=='s').length;let bn=0;
+  document.querySelectorAll('.smode [data-sm]').forEach(x=>{const on=x.dataset.sm===m;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on))});
+  $('addBtn').textContent='+ 매수 추가';
+  $('simHint').textContent=m==='c'?'먼저 파는 가격·수량과 다시 사는 가격·수량을 넣으면 평단을 계산해요. 판 주식은 평단을 바꾸지 않고 수량만 줄여요.':'추가로 살 가격과 수량을 넣으면 바뀐 평단을 계산해요.';
+  buys.forEach(b=>{if(b.pm==='cur'){b.cur=undefined;const v=curPx();if(v)b.p=v}});
+  $('buys').innerHTML=buys.map((b,i)=>{const sl=b.t==='s',cu=!sl&&b.pm==='cur';if(!sl)bn++;
+    const ttl=sl?'손절 매도':m==='c'?(nb>1?`${bn}차 매수`:'매수'):`${bn}차 매수`;
+    const pmS=sl?'':`<span class="pmseg" role="group" aria-label="매수가 방식"><button type="button" data-pm="${i}" data-v="cur" class="${cu?'on':''}">현재가</button><button type="button" data-pm="${i}" data-v="lim" class="${cu?'':'on'}">지정가</button></span>`;
+    const usd=us&&!cu&&b.cur==='USD';
+    return `<div class="row">
+    <div class="rh"><span class="dot" id="bd${i}"></span><b>${ttl}</b>${!sl&&nb>1?`<button type="button" class="del" data-del="${i}" aria-label="${ttl} 삭제" style="margin-left:auto">✕</button>`:''}</div>
+    <div class="g2"><div><label for="bp${i}">${sl?'매도가':'매수가'}${pmS}${usd||(us&&sl&&b.cur==='USD')?` <button type="button" class="curb" data-cur="${i}">$ 달러 → 원화로</button>`:''}</label><input id="bp${i}" data-i="${i}" data-k="p" inputmode="decimal" ${cu?'readonly class="ro"':''} placeholder="${cu?'시세 연결 필요':(usd||(us&&sl&&b.cur==='USD'))?'$0.00':'0원'}"></div>
+    <div><label for="bq${i}">${sl?'매도 수량':'수량'}${sl?`<button type="button" class="allq" data-all="${i}">전량</button>`:''}</label><input id="bq${i}" data-i="${i}" data-k="q" inputmode="decimal" placeholder="0주"></div></div>
     <small class="rinfo" id="ri${i}"></small></div>`}).join('');
   buys.forEach((b,i)=>{b.p=group(b.p);b.q=group(b.q);$('bp'+i).value=b.p;$('bq'+i).value=b.q});
 }
@@ -700,7 +729,7 @@ function calc(){
     ch.textContent=k==='eq'?'평단은 그대로예요':`기존보다 ${fmt(Math.abs(d))}원 ${d<0?'낮아졌어요':'높아졌어요'} (${pct(d/avg*100)})`;if(k!=='eq')ch.classList.add(k);
     st.textContent={eq:'평단 그대로',dn:'평단 낮아짐',up:'평단 높아짐'}[k];dot.style.background=stCol[k];dot.style.color=stCol[k];dot.classList.add('live')}
   else{ch.textContent=na?'추가 매수나 매도를 입력하면 평단 변화를 보여드려요':'현재 보유 정보를 입력해 주세요';st.textContent=na?'보유 중':'입력 대기 중'}
-  const hasIn=!!(bought||sold);$('heroS').classList.toggle('noin',!hasIn);$('wbT').textContent=!hasIn?'물타기 계산':bought&&sold?'사고팔면 평단':bought?`${fmt(bought,4)}주 추가 매수하면`:`${fmt(sold,4)}주 매도하면`;$('wbE').innerHTML=avg&&qty?'아래에 추가 매수나 매도를 입력하면<br>바뀐 평단을 여기서 보여 드려요':'아래 현재 보유에 평단과 수량을 넣어 주세요';
+  const hasIn=!!(bought||sold);$('simRes').classList.toggle('noin',!hasIn);$('wbT').textContent=!hasIn?'물타기 계산':bought&&sold?'사고팔면 평단':bought?`${fmt(bought,4)}주 추가 매수하면`:`${fmt(sold,4)}주 매도하면`;$('wbE').innerHTML=avg&&qty?'아래에 추가 매수나 매도를 입력하면<br>바뀐 평단을 여기서 보여 드려요':'아래 현재 보유에 평단과 수량을 넣어 주세요';
   cur().st=k;
   const head=`[${nm||'물타기 결과'}]`;
   summary=na?`${head}\n평단 ${avg?fmt(avg)+'원 → ':''}${fmt(na)}원 · ${fmt(tq,4)}주\n${sold?'남은 원가':'총 매수'} ${fmt(cost,0)}원`+(spent?`\n추가 매수 ${fmt(spent,0)}원`:'')+(sold?`\n실현 손익 ${sign(real,0)}원`:''):'';
@@ -735,9 +764,11 @@ $('chips').addEventListener('click',e=>{
   const i=+b.dataset.s;if(i!==S.sel)select(i);
 });
 $('buys').addEventListener('input',e=>{const t=e.target;if(t.dataset.i){commas(t);buys[t.dataset.i][t.dataset.k]=t.value;calc()}});
-$('buys').addEventListener('click',e=>{const cb=e.target.closest('[data-cur]');if(cb){const r=buys[+cb.dataset.cur];r.cur=r.cur==='USD'?undefined:'USD';drawRows();calc();return}const g=e.target.closest('[data-seg]');if(g){const r=buys[+g.dataset.seg],t=g.dataset.t==='s'?'s':undefined;if(r.t!==t){r.t=t;drawRows();calc()}return}const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del,prev=fieldsNow();buys.splice(i,1);if(!buys.length)buys=[{p:'',q:''}];drawRows();calc();toast(`${i+1}차 매수를 삭제했어요`,()=>applyStock(prev))});
-$('addBtn').addEventListener('click',()=>{buys.push({p:'',q:''});drawRows();calc();$('bp'+(buys.length-1)).focus();toast(`${buys.length}차 매수를 추가했어요`)});
-$('addSell').addEventListener('click',()=>{const empty=buys.length===1&&!buys[0].p&&!buys[0].q;if(empty)buys[0].t='s';else buys.push({p:'',q:'',t:'s'});drawRows();calc();$('bq'+(buys.length-1)).focus();toast(`${buys.length}차 매도를 추가했어요. 다시 살 거면 아래에 매수를 추가하세요`)});
+$('buys').addEventListener('click',e=>{const pm=e.target.closest('[data-pm]');if(pm){const r=buys[+pm.dataset.pm];r.pm=pm.dataset.v==='cur'?'cur':undefined;if(r.pm){r.cur=undefined;const v=curPx();if(v)r.p=v;else toast('현재가를 아직 못 받았어요. 시세 연결을 확인해 주세요')}drawRows();calc();return}const al=e.target.closest('[data-all]');if(al){const hq=num($('qty').value);if(hq){buys[+al.dataset.all].q=group(String(hq));drawRows();calc()}else toast('먼저 보유 수량을 입력해 주세요');return}const cb=e.target.closest('[data-cur]');if(cb){const r=buys[+cb.dataset.cur];r.cur=r.cur==='USD'?undefined:'USD';drawRows();calc();return}const g=e.target.closest('[data-seg]');if(g){const r=buys[+g.dataset.seg],t=g.dataset.t==='s'?'s':undefined;if(r.t!==t){r.t=t;drawRows();calc()}return}const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del,prev=fieldsNow();buys.splice(i,1);if(!buys.length)buys=[{p:'',q:''}];drawRows();calc();toast('매수 줄을 삭제했어요',()=>applyStock(prev))});
+$('addBtn').addEventListener('click',()=>{const lb=[...buys].reverse().find(b=>b.t!=='s');buys.push({p:'',q:'',...(lb&&lb.pm==='cur'?{pm:'cur'}:{})});drawRows();calc();const i=buys.length-1;$(buys[i].pm==='cur'?'bq'+i:'bp'+i).focus()});
+document.addEventListener('click',e=>{const t=e.target.closest('.smode [data-sm]');if(!t)return;const m=t.dataset.sm;if(m===simMode())return;
+  if(m==='c'){const bb=buys.filter(b=>b.t!=='s'&&(b.p||b.q||b.pm));buys=[{t:'s',p:'',q:''},...(bb.length?bb:[{p:'',q:''}])]}else{buys=buys.filter(b=>b.t!=='s');if(!buys.length)buys=[{p:'',q:''}]}
+  drawRows();calc();save()});
 [...PF,...OF].forEach(i=>$(i).addEventListener('input',e=>{if(M.has(i))commas(e.target);if(i==='code'){e.target.value=e.target.value.replace(/[^0-9a-z:.\-]/gi,'').toUpperCase().slice(0,16);drawRows()}calc()}));
 C.forEach(i=>$(i).addEventListener('change',()=>{calc();toast(($(i).closest('.opt').querySelector('b').textContent)+($(i).checked?' 켰어요':' 껐어요'))}));
 $('resetBtn').addEventListener('click',()=>{const prev=fieldsNow();applyStock({name:prev.name});toast(`${nameOf(cur())} 입력값을 지웠어요`,()=>applyStock(prev))});
@@ -1136,7 +1167,7 @@ async function poll(){
   const codes=ask;qBusy=true;
   if(c.url&&c.key&&codes.length&&!document.hidden){
     try{const tq0=performance.now();const r=await fetch(`${c.url}/price?codes=${ask.join(',')}`,{headers:{'X-Access-Code':c.key}});const b=await r.json();qDiag(performance.now()-tq0,b,ask.length);
-      if(b.ok){for(const [k,v] of Object.entries(b.items||{})){if(v&&!v.error)quotes[k]={...v,at:b.t};else if(!quotes[k]||quotes[k].error)quotes[k]=v}qT=b.t;qErr='';try{checkBands()}catch(_){};if(Date.now()-qSaved>5000){qSaved=Date.now();try{const g={};for(const [k,v] of Object.entries(quotes))if(v&&!v.error)g[k]=v;localStorage.setItem('mulTagi.q',JSON.stringify(g))}catch(e){}}}else qErr=b.error||'시세를 받지 못했어요'}
+      if(b.ok){for(const [k,v] of Object.entries(b.items||{})){if(v&&!v.error)quotes[k]={...v,at:b.t};else if(!quotes[k]||quotes[k].error)quotes[k]=v}qT=b.t;qErr='';try{checkBands()}catch(_){};if(Date.now()-qSaved>5000){qSaved=Date.now();try{const g={};for(const [k,v] of Object.entries(quotes))if(v&&!v.error)g[k]=v;localStorage.setItem('mulTagi.q',JSON.stringify(g))}catch(e){}}try{simCur()}catch(e){}}else qErr=b.error||'시세를 받지 못했어요'}
     catch(e){qErr='중계 서버에 연결하지 못했어요'}
   }else if(!c.url||!c.key)qErr='서버 주소와 접속 코드를 넣어 주세요';else if(!codes.length)qErr='종목코드를 넣은 종목이 없어요';
   qBusy=false;
@@ -1481,12 +1512,24 @@ function enterTour(){TOUR=true;S=tourData(S);closeLock();applyStock(cur().d);dra
 $('lkTour').addEventListener('click',enterTour);
 $('tourTag').addEventListener('click',()=>{if(confirm('둘러보기를 끝낼까요?'))location.reload()});
 const FR='mulTagi.setup';function firstRun(){try{if(localStorage.getItem(FR))return false;if(localStorage.getItem(K1)||localStorage.getItem(K2)){localStorage.setItem(FR,'1');return false}return true}catch(e){return false}}
+
+// 종목 화면 탭: 평단 계산 / 차트 / 일별 시세 / 내 보유 (한 번에 하나만 보여서 화면이 짧아지게)
+function ctAvail(t){return t==='ds'?!$('dsSec').hidden:t==='sim'||t==='hold'}
+function setCt(t,keep){const v=document.documentElement;if(!ctAvail(t))t='sim';v.dataset.ct=t;
+  document.querySelectorAll('#ctabs [data-ct]').forEach(b=>{b.hidden=!ctAvail(b.dataset.ct);const on=b.dataset.ct===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});
+  if(!keep){S.ct=t;try{localStorage.setItem(K2,JSON.stringify(S))}catch(e){}}
+}
+function ctSync(){const d=cur()&&cur().d,blank=!d||(!num(d.avg)&&!num(d.qty));const want=blank?'hold':(S.ct&&S.ct!=='chart'?S.ct:'sim');setCt(ctAvail(want)?want:'sim',true)}
+$('ctabs').addEventListener('click',e=>{const b=e.target.closest('[data-ct]');if(b)setCt(b.dataset.ct)});
+$('sDet').addEventListener('click',()=>{const r=$('simRes'),o=!r.classList.contains('open');r.classList.toggle('open',o);$('sDet').setAttribute('aria-expanded',String(o));$('sDet').firstChild.textContent=o?'간단히 보기':'자세히 보기'});
+new MutationObserver(()=>{const t=document.documentElement.dataset.ct;document.querySelectorAll('#ctabs [data-ct]').forEach(b=>{b.hidden=!ctAvail(b.dataset.ct)});if(t&&!ctAvail(t))setCt('sim',true)}).observe($('chSec'),{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(()=>{document.querySelectorAll('#ctabs [data-ct]').forEach(b=>{b.hidden=!ctAvail(b.dataset.ct)})}).observe($('dsSec'),{attributes:true,attributeFilter:['hidden']});
 // ===== 기기 연동 (휴대폰·태블릿) =====
 // 연동 비밀번호로 만든 키로 이 기기 안에서 암호화한 뒤 중계 서버(/sync)에 올린다. 서버는 내용을 볼 수 없다.
 // 합치기 기준: 종목 하나하나 단위. 한쪽만 바뀌면 그 내용으로, 양쪽 다 바뀌면 나중에 서버에 올린 쪽(지금 올리는 이 기기)으로.
 // 삭제는 "삭제됨" 표시로 남기고, 같은 종목의 확정 이력은 양쪽을 합친다.
 const SYK='mulTagi.sync';
-let syTyped=0;document.addEventListener('input',e=>{if(e.isTrusted!==false&&$('vCalc').contains(e.target))syTyped=Date.now()},true);
+let syTyped=0;document.addEventListener('input',e=>{if(e.isTrusted!==false&&!$('vSet').contains(e.target))syTyped=Date.now()},true);
 let SY=(()=>{try{return JSON.parse(localStorage.getItem(SYK)||'null')||{}}catch(e){return{}}})(),syBusy=false,syTimer=null,syApplying=false,syPend=null;
 const sySave=()=>{try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}};
 const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
