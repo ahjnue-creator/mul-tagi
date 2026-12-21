@@ -444,9 +444,9 @@ export default {
       const token = await getToken(env, ctx);
       const tk = Date.now() - t0;
       const items = {};
-      // 동시에 조회하되 시작 시각을 70ms씩 어긋나게 해서 초당 호출 제한을 넘지 않게 한다
+      // 동시에 조회하되 시작 시각을 100ms씩 어긋나게 해서 초당 호출 제한을 넘지 않게 한다
       await Promise.all(codes.map(async (c, i) => {
-        if (i) await sleep(i * 70);
+        if (i) await sleep(i * 100);
         items[c] = await withRetry(() => c.includes(':') ? overseas(...c.split(':'), token, env) : price(c, token, env));
       }));
       return json({ ok: true, t: Date.now(), items, ms: Date.now() - t0, tk, colo: (req.cf && req.cf.colo) || '' }, 200, h);
