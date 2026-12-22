@@ -123,6 +123,29 @@ function usDayMarket() {
   const h = +f.find(x => x.type === 'hour').value, w = f.find(x => x.type === 'weekday').value;
   return h >= 20 ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'].includes(w) : h < 4 && ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(w);
 }
+// 지금이 데이마켓(20:00~04:00)·프리마켓(04:00~09:30)이면 그 세션의 시작 시각과 길이(분). 정규장·애프터마켓·주말은 null
+function usOffSess() {
+  const now = Date.now(), f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(now)), g = t => f.find(x => x.type === t).value;
+  const m = +g('hour') * 60 + +g('minute'), min = Math.floor(now / 60000);
+  if (usDayMarket()) return { sess: 'day', start: min - (m - 1200 + 1440) % 1440, len: 480 };
+  if (!['Sat', 'Sun'].includes(g('weekday')) && m >= 240 && m < 570) return { sess: 'pre', start: min - (m - 240), len: 330 };
+  return null;
+}
+// 데이·프리마켓 5분봉 (8시간이라 한 번 조회로 충분)
+async function usOffBars(S, excd, sym, token, env) {
+  const get = async ex => {
+    const b = await kisGet('/uapi/overseas-price/v1/quotations/inquire-time-itemchartprice', 'HHDFS76950200', { AUTH: '', EXCD: ex, SYMB: sym, NMIN: '5', PINC: '1', NEXT: '', NREC: '120', FILL: '', KEYB: '' }, token, env);
+    return (b.output2 || []).filter(o => o && o.kymd && o.khms && N(o.last)).map(o => ({ t: o.kymd + o.khms.slice(0, 4), c: N(o.last) })).sort((a, b) => a.t < b.t ? -1 : 1);
+  };
+  const abs = t => Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(8, 10) - 9, +t.slice(10, 12)) / 60000;
+  let all = [];
+  try { all = await get(S.sess === 'day' ? DAY_EX[excd] || excd : excd); } catch (e) { if (isLimit(e) || S.sess !== 'day') throw e; }
+  const rows = all.filter(p => abs(p.t) >= S.start && abs(p.t) <= S.start + S.len);
+  let last = rows[rows.length - 1] || null;
+  // 데이마켓 거래가 없는 종목은 애프터마켓 마지막 봉을 알려준다
+  if (!last) { if (S.sess === 'day') { await sleep(80); all = await get(excd); } last = all[all.length - 1] || null; }
+  return { rows, last };
+}
 async function overseasNow(excd, sym, token, env) {
   const k = `${excd}:${sym}`;
   if (!DAY_EX[excd] || !usDayMarket() || (NO_DAY.get(k) || 0) > Date.now()) return overseas(excd, sym, token, env);
@@ -279,8 +302,8 @@ async function chart(code, t, token, env, ctx) {
   if (code.startsWith('IX:')) {
     pts = await idxChart(code.slice(3).toLowerCase(), t, token, env);
   } else if (code.includes(':')) {
-    const [excd, sym] = code.split(':'); let last = null;
-    if (t === 'S') { const r = await usSession(excd, sym, token, env); last = r.last; pts = r.rows.map(p => ({ t: p.t, o: p.c, h: p.c, l: p.c, c: p.c })); }
+    const [excd, sym] = code.split(':'); let last = null, off = null;
+    if (t === 'S') { off = usOffSess(); const r = off ? await usOffBars(off, excd, sym, token, env) : await usSession(excd, sym, token, env); last = r.last; pts = r.rows.map(p => ({ t: p.t, o: p.c, h: p.c, l: p.c, c: p.c })); }
     else pts = t === '1m' ? await usMinutes(excd, sym, token, env) : await usPeriod(excd, sym, t, token, env);
     await sleep(80);
     const q = await withRetry(() => overseas(excd, sym, token, env));   // 원화로 바꾸기 위한 환율
@@ -288,7 +311,7 @@ async function chart(code, t, token, env, ctx) {
     // 환율을 못 받으면 달러 그대로 보내지 않고 오류로 돌려준다 (달러·원화가 섞인 차트 방지, 저장도 안 함)
     if (!fx) throw new Error('환율을 받지 못했어요. 잠시 뒤 다시 시도해 주세요');
     pts = pts.map(p => ({ ...p, o: p.o * fx, h: p.h * fx, l: p.l * fx, c: p.c * fx }));
-    extra = { cur: 'USD', fx, ...(last ? { last: { t: last.t, c: last.c * fx } } : {}) };
+    extra = { cur: 'USD', fx, ...(last ? { last: { t: last.t, c: last.c * fx } } : {}), ...(off ? { sess: off.sess, start: off.start * 60000, len: off.len } : {}) };
   } else {
     pts = t === '1m' ? await krMinutes(code, token, env) : await krPeriod(code, t, token, env);
   }

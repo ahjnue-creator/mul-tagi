@@ -884,7 +884,11 @@ const MSP={at:{},busy:0};
 function mspOn(){return liveCfg().on}
 // 시간 축 고정: 국내 넥스트장 종목 08:00~20:00, 넥스트장 미거래 종목 09:00~15:30, 해외는 미국 정규장(동부 09:30~16:00). 결과는 {n:축 길이(분), a:[[분,값]]}
 const mspMs=t=>Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),+t.slice(8,10),+t.slice(10,12))-9*3600e3;
-function mspSer(code,pts,q){const now=Date.now(),live=q&&!q.error&&q.price>0?+q.price:0,us=code.includes(':');let off=9*3600e3,o=480,n=720;
+function mspSer(code,pts,q,b){
+  // 해외 데이마켓·프리마켓: 서버가 알려준 세션 시작부터 새로 그린다
+  if(b&&b.start){const a=pts.map(p=>[(mspMs(String(p.t))-b.start)/60000,+p.c]).filter(p=>p[0]>=0&&p[0]<=b.len),X=usExt(code),lv=X?X.px:q&&!q.error?+q.price:0,t=(Date.now()-b.start)/60000;
+    if(a.length&&lv>0&&t>=0&&t<=b.len){while(a.length&&a[a.length-1][0]>=t)a.pop();a.push([t,lv])}return{n:b.len,a,pc:X?X.reg:0}}
+  const now=Date.now(),live=q&&!q.error&&q.price>0?+q.price:0,us=code.includes(':');let off=9*3600e3,o=480,n=720;
   const loc=ms=>{const d=new Date(ms+off);return{d:d.toISOString().slice(0,10),m:d.getUTCHours()*60+d.getUTCMinutes()}};
   if(us){const ms=mspMs(String(pts[pts.length-1].t)),f=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}),h=+f.format(new Date(ms)),u=new Date(ms).getUTCHours();off=-((u-h+24)%24)*3600e3;o=570;n=390}
   let L=pts.map(p=>({...loc(mspMs(String(p.t))),c:+p.c}));
@@ -900,16 +904,16 @@ function mspSvg(code){if(!code)return'';const b=CH.data[mspT(code)+':'+code],q=q
   if(pts.length&&!code.includes(':')){const d=String(pts[pts.length-1].t).slice(0,8);
     // 국내장 시작 전후(08:00~09:05)에 오늘 봉이 없으면 어제 차트를 오늘 것처럼 보여주지 않는다 (넥스트장 미거래 종목은 9시부터)
     const n=kstNow(),m=n.getUTCHours()*60+n.getUTCMinutes();if(marketOpen()&&m<545&&d!==n.toISOString().slice(0,10).replace(/-/g,''))pts=[]}
-  const R=pts.length?mspSer(code,pts,q):null;let a=R?R.a:[];
+  const R=pts.length?mspSer(code,pts,q,b):null;let a=R?R.a:[];
   if(a.length<2)return'<svg viewBox="0 0 48 30" aria-hidden="true"><line x1="0" y1="15" x2="48" y2="15" class="mz"/></svg>';
-  const pc=q&&!q.error&&q.diff!=null?q.price-q.diff:a[0][1],v=a.map(p=>p[1]),lo=Math.min(...v,pc),hi=Math.max(...v,pc),r=hi-lo||1;
+  const pc=R.pc||(q&&!q.error&&q.diff!=null?q.price-q.diff:a[0][1]),v=a.map(p=>p[1]),lo=Math.min(...v,pc),hi=Math.max(...v,pc),r=hi-lo||1;
   if(a.length>160){const k=a.length/160,b2=[];for(let i=0;i<160;i++)b2.push(a[Math.floor(i*k)]);b2.push(a[a.length-1]);a=b2}
   const X=m=>(1+m/R.n*46).toFixed(1),Y=v=>(27-(v-lo)/r*24).toFixed(1),e=a[a.length-1];
   const c=e[1]>pc?'up':e[1]<pc?'dn':'fl',L=a.map(p=>X(p[0])+','+Y(p[1])).join(' ');
   return`<svg viewBox="0 0 48 30" aria-hidden="true" class="${c}"><line x1="0" y1="${Y(pc)}" x2="48" y2="${Y(pc)}" class="mz"/><polygon points="${X(a[0][0])},30 ${L} ${X(e[0])},30" class="mf"/><polyline points="${L}" class="ml"/></svg>`}
 function mspPaint(){if(view!=='home')return;document.querySelectorAll('#hList [data-msp]').forEach(e=>{const h=mspSvg(e.dataset.msp);if(e.innerHTML!==h)e.innerHTML=h})}
 // 다시 받는 간격: 보통 3분. 못 받았으면 15초, 국내장(08~20시)인데 아직 오늘 봉이 없으면 1분
-function mspTtl(k){const b=CH.data[mspT(k)+':'+k];if(!b||!(CH.at[mspT(k)+':'+k]>=MSP.at[k]-60000))return 15000;if(k.includes(':')||!marketOpen())return 180000;
+function mspTtl(k){const b=CH.data[mspT(k)+':'+k];if(!b||!(CH.at[mspT(k)+':'+k]>=MSP.at[k]-60000))return 15000;if(k.includes(':')){const l=usSessLab(),w=l==='데이마켓'?'day':l==='프리마켓'?'pre':undefined;return w!==b.sess?20000:180000}if(!marketOpen())return 180000;
   const l=b.pts&&b.pts[b.pts.length-1],d=kstNow().toISOString().slice(0,10).replace(/-/g,'');return l&&String(l.t).slice(0,8)===d?180000:60000}
 async function mspLoad(){const c=liveCfg();if(!c.on||!c.url||!c.key||MSP.busy||view!=='home')return;MSP.busy=1;
   try{const codes=[...new Set(S.stocks.map(s=>resolveCode(s.d.code)).filter(Boolean))].filter(k=>!(MSP.at[k]&&Date.now()-MSP.at[k]<mspTtl(k)));
