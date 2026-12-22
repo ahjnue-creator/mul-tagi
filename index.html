@@ -276,14 +276,13 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
   <div class="wbe" id="wbE">아래에 추가 매수나 매도를 입력하면<br>바뀐 평단을 여기서 보여 드려요</div>
   <div class="big" id="oNew">–</div>
   <div class="chg" id="oChg">현재 보유 정보를 입력해 주세요</div>
+  <div class="amts"><div id="oPLw" hidden><span>추가 매수 금액</span><b id="oPL">–</b></div><div id="oBEw" hidden><span id="oBEl">매도 금액</span><b id="oBE">–</b></div></div>
   <button type="button" class="sdet" id="sDet" aria-expanded="false">자세히 보기<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   <div class="live" id="live" hidden><div class="lp" id="lp"></div><div class="lm" id="lm"></div><div class="lt" id="lt"></div></div>
   <div class="scale" id="scale"><div class="track"></div><div class="fillbar" id="fillbar"></div></div>
   <div class="stats">
     <div><span>총 보유 수량</span><b id="oQty">–</b></div>
     <div><span id="oCostL">총 매수 금액</span><b id="oCost">–</b></div>
-    <div><span>추가 매수 금액</span><b id="oPL">–</b></div>
-    <div><span id="oBEl">매도 금액</span><b id="oBE">–</b></div>
     <div id="oRealW" hidden style="grid-column:1/-1"><span>실현 손익</span><b id="oReal">–</b></div>
   </div>
   <div class="cmp" id="oCmp" hidden></div>
@@ -584,6 +583,7 @@ html.mono{--mdn:color-mix(in srgb,var(--ink) 45%,var(--card))}
 html:not([data-ct="sim"]) .ct-sim,html:not([data-ct="ds"]) .ct-ds,html:not([data-ct="hold"]) .ct-hold{display:none!important}
 
 .sdet{display:inline-flex;align-items:center;gap:4px;margin-top:10px;min-height:30px;padding:0 12px;border-radius:15px;background:var(--fill);color:var(--sub);font-size:13px;font-weight:700}.sdet svg{transition:transform .25s}
+.amts{margin-top:12px;display:grid;gap:6px}.amts>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.amts>div[hidden],.simres.noin .amts{display:none}.amts span{font-size:14px;color:var(--mute);font-weight:500}.amts b{font-size:18px;font-weight:700;letter-spacing:-.3px}
 .simres.open .sdet svg{transform:rotate(180deg)}.simres.noin .sdet{display:none}
 .simres:not(.open) .stats,.simres:not(.open) #oCmp{display:none!important}
 #tp.ro{color:var(--blue);background:color-mix(in srgb,var(--blue) 7%,var(--fill))}
@@ -737,13 +737,13 @@ function drawRows(){const us=isUS($('code').value),m=simMode(),nb=buys.filter(b=
   $('simHint').textContent=m==='c'?'먼저 파는 가격·수량과 다시 사는 가격·수량을 넣으면 평단을 계산해요. 판 주식은 평단을 바꾸지 않고 수량만 줄여요.':'추가로 살 가격과 수량을 넣으면 바뀐 평단을 계산해요.';
   // 예전 달러 입력 줄은 원화로 바꿔 둔다 (가격은 원화로만 받음)
   buys.forEach(b=>{if(b.cur==='USD'){const fx=fxOf({fx:$('fx').value},$('code').value),u=num(b.p);b.p=u&&fx?group(String(Math.round(u*fx))):'';b.cur=undefined}if(b.pm==='cur'){const v=curPx();if(v)b.p=v}});
-  $('buys').innerHTML=buys.map((b,i)=>{const sl=b.t==='s',cu=!sl&&b.pm==='cur';if(!sl)bn++;
+  $('buys').innerHTML=buys.map((b,i)=>{const sl=b.t==='s',cu=b.pm==='cur';if(!sl)bn++;
     const ttl=sl?'손절 매도':m==='c'?(nb>1?`${bn}차 매수`:'매수'):`${bn}차 매수`;
-    const pmS=sl?'':`<span class="pmseg" role="group" aria-label="매수가 방식"><button type="button" data-pm="${i}" data-v="cur" class="${cu?'on':''}">현재가</button><button type="button" data-pm="${i}" data-v="lim" class="${cu?'':'on'}">지정가</button></span>`;
+    const pmS=`<span class="pmseg" role="group" aria-label="${sl?'매도':'매수'} 가격 방식"><button type="button" data-pm="${i}" data-v="cur" class="${cu?'on':''}">현재가</button><button type="button" data-pm="${i}" data-v="lim" class="${cu?'':'on'}">지정가</button></span>`;
     const usd=us&&!cu&&b.cur==='USD';
     return `<div class="row">
     <div class="rh"><span class="dot" id="bd${i}"></span><b>${ttl}</b>${!sl&&nb>1?`<button type="button" class="del" data-del="${i}" aria-label="${ttl} 삭제" style="margin-left:auto">✕</button>`:''}</div>
-    <div class="g2"><div><label for="bp${i}">${sl?'매도가':'매수 가격'}${pmS}</label><input id="bp${i}" data-i="${i}" data-k="p" inputmode="decimal" ${cu?'readonly class="ro"':''} placeholder="${cu?'시세 연결 필요':'0원'}"></div>
+    <div class="g2"><div><label for="bp${i}">${sl?'매도 가격':'매수 가격'}${pmS}</label><input id="bp${i}" data-i="${i}" data-k="p" inputmode="decimal" ${cu?'readonly class="ro"':''} placeholder="${cu?'시세 연결 필요':'0원'}"></div>
     <div><label for="bq${i}">${sl?'매도 수량':'수량'}${sl?`<button type="button" class="allq" data-all="${i}">전량</button>`:''}</label><input id="bq${i}" data-i="${i}" data-k="q" inputmode="decimal" placeholder="0주"></div></div>
     <small class="rinfo" id="ri${i}"></small></div>`}).join('');
   buys.forEach((b,i)=>{b.p=group(b.p);b.q=group(b.q);$('bp'+i).value=b.p;$('bq'+i).value=b.q});
@@ -774,6 +774,7 @@ function calc(){
   $('oNew').textContent=na?fmt(na)+'원':'–';
   $('oQty').textContent=tq?fmt(tq,4)+'주':'–';
   $('oCost').textContent=cost?fmt(cost,0)+'원':'–';
+  $('oPLw').hidden=!spent;$('oBEw').hidden=!proc;
   $('oPL').textContent=spent?fmt(spent,0)+'원':'–';
   $('oBE').textContent=proc?fmt(proc,0)+'원':'–';
   const ch=$('oChg');ch.className='chg';
