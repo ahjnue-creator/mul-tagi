@@ -963,7 +963,17 @@ function usSessLab(){const e=etNow();if(!e)return '';const wk=e.wd==='Sat'||e.wd
 // 가장 최근에 끝난 미국 정규장 날짜(뉴욕, yyyymmdd). 주말·휴장일은 그 날짜 봉이 없어서 자연히 직전 거래일이 쓰인다
 function usLastReg(){try{const n=new Date(),f=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(n),g=t=>+f.find(x=>x.type===t).value,e=etNow();
   return new Date(Date.UTC(g('year'),g('month')-1,g('day'))-(e.m>=960?0:864e5)).toISOString().slice(0,10).replace(/-/g,'')}catch(e){return ''}}
-const USX={at:{},busy:{}};
+const USX={at:{},busy:{},sAt:{},sBusy:{}};
+// 시각(ms) → 뉴욕 날짜(yyyymmdd)와 분
+function etOf(ms){const f=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms)),g=t=>f.find(x=>x.type===t).value;return{d:g('year')+g('month')+g('day'),m:+g('hour')*60+ +g('minute')}}
+// 정규장 마감 시각(뉴욕, 분). 조기 폐장일(7/3, 추수감사절 다음 날, 12/24)은 13:00
+function usCloseMin(d){const md=d.slice(4),w=new Date(Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8))).getUTCDay();return md==='0703'||md==='1224'||(w===5&&md>='1123'&&md<='1129')?780:960}
+// 애프터마켓에는 일별 시세의 오늘 종가가 장외 가격으로 계속 바뀌므로, 정규장 마지막 5분봉의 값을 종가로 쓴다 (달러, 아직 없으면 0)
+function usRegBar(code,day){try{const b=CH.data['S:'+code];if(!day||!b||!b.ok||!b.fx||b.sess||!Array.isArray(b.pts))return 0;const at=etOf(b.t);if(at.d<day||(at.d===day&&at.m<962))return 0;
+  const cut=usCloseMin(day);let r=0;for(const p of b.pts){if(!p||!(p.c>0))continue;const t=String(p.t),k=etOf(Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),+t.slice(8,10)-9,+t.slice(10,12)));if(k.d===day&&k.m>=570&&k.m<cut)r=p.c/b.fx}return r}catch(e){return 0}}
+async function usSLoad(code){const c=liveCfg();if(!c.on||!c.url||!c.key||USX.sBusy[code]||(USX.sAt[code]&&Date.now()-USX.sAt[code]<60000))return;USX.sBusy[code]=1;
+  try{const r=await fetch(`${c.url}/chart?code=${encodeURIComponent(code)}&t=S`,{headers:{'X-Access-Code':c.key}});const b=await r.json();if(b.ok&&Array.isArray(b.pts)){CH.data['S:'+code]=b;CH.at['S:'+code]=Date.now()}}catch(e){}
+  USX.sAt[code]=Date.now();USX.sBusy[code]=0;if(view==='home')renderHome();else renderLive()}
 function usExt(code){if(!code||!code.includes(':')||code.startsWith('IX:'))return null;const lab=usSessLab();if(!lab)return null;const q=qFor(code);if(!q||q.error||!q.usd||!q.fx)return null;
   const b=CH.data['D:'+code];if(!b||!b.ok||!Array.isArray(b.pts)||b.pts.length<2||!b.fx){usXLoad(code);return null}if(Date.now()-(CH.at['D:'+code]||0)>600000)usXLoad(code);
   // 데이마켓이 열리면 일별 시세에 다음 날짜 봉이 새로 생기므로, 이미 끝난 정규장 날짜까지만 쓴다
@@ -971,6 +981,7 @@ function usExt(code){if(!code||!code.includes(':')||code.startsWith('IX:'))retur
   let r=a[a.length-1].c/b.fx;const pv=a[a.length-2].c/b.fx;if(!(r>0&&pv>0))return null;
   // 데이·프리마켓에는 한투의 기준가(전일 종가)가 방금 끝난 정규장 종가로 넘어가 있으면 그 값을 쓴다
   if((lab==='데이마켓'||lab==='프리마켓')&&q.base>0&&Math.abs(q.base/pv-1)>.0005)r=q.base;
+  if(lab==='애프터마켓'){const day=String(a[a.length-1].t).slice(0,8),c=usRegBar(code,day);if(c)r=c;else{const tried=USX.sAt[code];usSLoad(code);if(!tried)return null}}
   let e=q.usd;if(Math.abs(e-r)<0.005){const m1=usExtBar(code);if(m1)e=m1}
   return{lab,ext:e,px:e*q.fx,pv,reg:r*q.fx,regD:(r-pv)*q.fx,regR:(r/pv-1)*100,extD:(e-r)*q.fx,extR:(e/r-1)*100}}
 // 1분봉의 마지막 봉이 정규장 밖(미국 동부 16:00 이후~9:30 이전)이면 그 값(달러)
