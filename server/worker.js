@@ -62,7 +62,40 @@ async function getToken(env, ctx) {
 
 // 통합(UN: KRX+넥스트레이드) 시세를 먼저 받고, 실패하면 KRX(J)로 다시 받는다
 const NO_UN = new Map();   // 통합 시세가 없는 종목은 한동안 KRX로 바로 조회 (호출 수 절약)
+// 밤(20시~다음 날 8시)·주말에는 현재가 조회가 정규장 종가를 준다. 넥스트장에서 거래된 종목은 그날 넥스트장 마지막 체결가로 바꾼다
+const NXT_LAST = new Map();
+async function nxtLast(code, token, env) {
+  const c = NXT_LAST.get(code), now = Date.now();
+  if (c && now - c.at < 1800e3) return c.v;
+  const k = new Date(now + 9 * 3600e3), h = k.getUTCHours();
+  let v = 0;
+  for (let back = h < 20 ? 1 : 0; back < 9; back++) {
+    const d = new Date(k.getTime() - back * 86400e3), w = d.getUTCDay();
+    if (w === 0 || w === 6) continue;
+    const date = d.toISOString().slice(0, 10).replace(/-/g, '');
+    const b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice', 'FHKST03010230', { FID_COND_MRKT_DIV_CODE: 'UN', FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: '200000', FID_INPUT_DATE_1: date, FID_PW_DATA_INCU_YN: 'Y', FID_FAKE_TICK_INCU_YN: '' }, token, env);
+    const rows = (b.output2 || []).filter(o => o && o.stck_bsop_date === date && o.stck_cntg_hour);
+    if (!rows.length) continue;                       // 휴장일
+    const t = rows.filter(o => o.stck_cntg_hour > '153500' && +o.cntg_vol > 0 && +o.stck_prpr > 0).sort((a, b) => a.stck_cntg_hour < b.stck_cntg_hour ? 1 : -1)[0];
+    v = t ? +t.stck_prpr : 0; break;
+  }
+  NXT_LAST.set(code, { at: now, v });
+  return v;
+}
+function krNight() {
+  const k = new Date(Date.now() + 9 * 3600e3), w = k.getUTCDay(), h = k.getUTCHours();
+  return w === 0 || w === 6 || h >= 20 || h < 8;
+}
 async function price(code, token, env) {
+  const r = await price0(code, token, env);
+  if (r.error || !r.price || !krNight()) return r;
+  let v = 0;
+  try { v = await nxtLast(code, token, env); } catch (e) { if (/EGW00201|초당|너무 많아요/.test(String(e.message || e))) return { error: '조회가 너무 많아요', code: 'EGW00201' }; }
+  if (!(v > 0) || v === r.price || Math.abs(v / r.price - 1) > .3) return r;
+  const prev = r.price - r.diff, diff = v - prev;
+  return { ...r, price: v, diff, rate: prev ? diff / prev * 100 : r.rate, nxt: 1 };
+}
+async function price0(code, token, env) {
   if ((NO_UN.get(code) || 0) > Date.now()) return price1(code, 'J', token, env);
   const r = await price1(code, 'UN', token, env);
   if (r.error && /EGW00201|초당/.test(`${r.code} ${r.error}`)) return r;
