@@ -249,7 +249,7 @@ html.mono #vCalc .up,html.mono #vCalc .dn,html.mono #vCalc .seg button.on[data-t
 .seg button.on[data-t="s"]{color:var(--dn)}
 .curb{min-height:0;padding:1px 7px;margin-left:4px;font-size:11px;font-weight:700;border-radius:6px;background:var(--blue2);color:var(--blue);vertical-align:1px}
 #live .split{margin-top:6px;font-size:14px;font-weight:600;color:var(--sub)}#live .split small{display:block;font-size:12px;color:var(--mute);font-weight:500;margin-top:2px}
-.rinfo{display:block;font-size:13px;font-weight:600;color:var(--sub);margin-top:8px;min-height:1em}
+.rinfo{display:block;font-size:13px;font-weight:600;color:var(--sub);margin-top:8px;min-height:1em;white-space:pre-line;line-height:1.55}
 .row .dot.sell{background:var(--dn)}
 .adds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
 .add.s{background:var(--fill);color:var(--sub)}
@@ -763,7 +763,7 @@ function calc(){
     if(!ok&&(b.p||b.q))msg=usdRow&&pu&&!fxNow?'환율을 알 수 없어요. 실시간 시세를 켜거나 적용 환율을 넣어 주세요':!pu?'가격을 입력해 주세요':'수량을 입력해 주세요';
     const tq0=tq;
     if(ok&&sl){const q=Math.min(q0,tq);if(q<=0){ok=false;msg='팔 수 있는 수량이 없어요';cls+=' up'}else{if(uCost)uCost-=uCost/tq0*q;const a=cost/tq,pr=p*q*(1-f-tx),rl=pr-a*q;real+=rl;proc+=pr;cost-=a*q;tq-=q;sold+=q;msg=`${rl<0?'손실 확정':'실현 수익'} ${sign(rl,0)}원 · 남은 ${fmt(tq,4)}주`+(q0>q?` · 최대 ${fmt(q,4)}주까지만 반영`:'');cls+=rl<0?' dn':' up'}}
-    else if(ok){const c=p*q0*(1+f);cost+=c;spent+=c;tq+=q0;bought+=q0;altC+=c;altQ+=q0;if(uAvg0)uCost+=(usdRow?pu:p/fxNow)*q0*(1+f);msg=`→ 평단 ${fmt(cost/tq)}원 · ${fmt(tq,4)}주`}
+    else if(ok){const c=p*q0*(1+f);cost+=c;spent+=c;tq+=q0;bought+=q0;altC+=c;altQ+=q0;if(uAvg0)uCost+=(usdRow?pu:p/fxNow)*q0*(1+f);msg=`매수 금액 ${fmt(c,0)}원\n→ 평단 ${fmt(cost/tq)}원 · ${fmt(tq,4)}주`}
     if(ok&&usdRow)msg=`$${fmt(pu,2)} ≈ ${fmt(p,0)}원 · `+msg;
     $('bd'+i).className='dot'+(ok?(sl?' sell':' on'):'');ri.textContent=msg;ri.className=cls;
   });
