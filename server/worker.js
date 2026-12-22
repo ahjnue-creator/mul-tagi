@@ -192,14 +192,19 @@ async function krMinutes(code, token, env) {
   let un = [];
   if (!((NO_NXT.get(code) || 0) > Date.now())) {
     try { un = await krMin(code, 'UN', token, env); } catch (e) { if (isLimit(e)) throw e; }
-    // KRX 장 밖(9시 전, 15:35 후)에 실제 거래가 있으면 넥스트장 종목
-    if (un.some(p => p.v > 0 && (p.t.slice(8, 12) < '0900' || p.t.slice(8, 12) > '1535'))) return un;
   }
-  // 넥스트장 미거래 종목은 통합 분봉에 봉이 한두 개만 오기도 한다. KRX 분봉과 비교해 더 많은 쪽을 쓴다
+  // 넥스트장 미거래 종목의 통합 분봉은 봉이 한두 개뿐이거나, 거래가 없는 시간이 전일 종가로 채워져 온다.
+  // 그래서 봉 개수가 아니라 실제로 거래된 봉과 가격이 움직인 정도로 판단한다
+  const kinds = a => new Set(a.map(p => p.c)).size, score = a => kinds(a) * 1000 + a.filter(p => p.v > 0).length;
+  const outside = un.some(p => p.v > 0 && (p.t.slice(8, 12) < '0900' || p.t.slice(8, 12) > '1535'));   // KRX 장 밖의 거래 = 넥스트장
+  if (outside && !(un.length >= 5 && kinds(un) <= 2)) return un;
   let kr = [];
   try { kr = await krMin(code, 'J', token, env); } catch (e) { if (isLimit(e) || !un.length) throw e; }
-  if (kr.length < un.length) return un;
-  if (kr.length) NO_NXT.set(code, Date.now() + 1800e3);
+  if (!kr.length) return un;
+  const same = un.length && un[un.length - 1].t.slice(0, 8) === kr[kr.length - 1].t.slice(0, 8);
+  if (un.length && !same && outside) return un;          // 9시 전 넥스트장 거래만 있을 때
+  if (same && score(un) > score(kr)) return un;
+  if (same) NO_NXT.set(code, Date.now() + 1800e3);
   return kr;
 }
 // 한도에 걸리면 잠시 쉬었다가 다시
