@@ -6,12 +6,9 @@
   "compatibility_date": "2026-12-01",
   // 대시보드에서 넣은 변수를 배포할 때 지우지 않도록 합니다. (Secret은 원래 유지됩니다)
   "keep_vars": true,
-  // 평일 장중(한국 09:00~15:59) 5분마다 매매동향 기록 — KV(FLOW)를 연결했을 때만 동작해요
-  "triggers": { "crons": ["*/5 0-6 * * 1-5"] },
+  // 평일 장중(한국 09:00~15:59) 1분마다 매매동향 기록 (SYNC 저장소 사용)
+  "triggers": { "crons": ["* 0-6 * * 1-5"] },
   // 휴대폰·태블릿 기기 연동 저장소 (Durable Object, SQLite 기반 — 무료 요금제에서 사용 가능)
   "durable_objects": { "bindings": [{ "name": "SYNC", "class_name": "SyncStore" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SyncStore"] }]
-  // 장중 매매동향 기록용 저장 공간(KV)은 올바른 KV ID를 확인한 뒤 다시 연결합니다.
-  // (예전에 넣었던 ID가 계정 ID여서 배포가 계속 실패했어요)
-  // "kv_namespaces": [{ "binding": "FLOW", "id": "<KV 네임스페이스 ID>" }]
 }

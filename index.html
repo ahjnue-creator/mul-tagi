@@ -1172,11 +1172,13 @@ async function loadFlow(m){const c=liveCfg();if(!c.on||!c.url||!c.key||flBusy)re
   flBusy=false;if(view==='ixd'&&ixKey===m)renderFlow()}
 function flSeries(m){const F=FL[m]||{},fm=v=>(v>0?'+':v<0?'-':'')+Math.round(Math.abs(v)).toLocaleString()+'억';
   if(flTab==='T'){const td=kstD(),map=new Map(),k0=new Date(Date.now()+9*3600e3),wd0=k0.getUTCDay();(wd0===0||wd0===6?[]:[...(F.samples||[]),...flLocal(m)]).forEach(x=>{if(x&&x.t&&new Date(x.t+9*3600e3).toISOString().slice(0,10).replace(/-/g,'')===td)map.set(kstHM(x.t),x)});
+    // 5분 단위로 묶고(구간의 마지막 값), 가장 최근 값은 그대로 둔다
+    {const ks=[...map.keys()].sort(),bk={};ks.forEach(h=>{bk[Math.floor((+h.slice(0,2)*60+ +h.slice(3))/5)]=h});const keep=new Set(Object.values(bk));ks.forEach(h=>{if(!keep.has(h))map.delete(h)})}
     const pts=[...map.entries()].sort((a,b)=>a[0]<b[0]?-1:1).map(([hm,x])=>({x:hm,c:{p:x.p,f:x.f,o:x.o}}));
     const k=new Date(Date.now()+9*3600e3),wd=k.getUTCDay(),hmN=kstHM(Date.now()),open=wd>0&&wd<6&&hmN>='09:00';
     if(!pts.length&&F.now&&open){const hm=kstHM(F.now.t);pts.push({x:hm,c:{p:F.now.p,f:F.now.f,o:F.now.o}})}
     if(!pts.length){const L=(F.daily||[]).slice(-1)[0];return L&&!open?{closed:L,fm}:{empty:true,fm}}const all=[{x:'09:00',c:{p:0,f:0,o:0}},...pts.filter(p=>p.x>'09:00')];
-    all.forEach((p,i)=>{const q=all[i-1];p.d=q?{f:p.c.f-q.c.f,o:p.c.o-q.c.o}:{f:0,o:0}});return{pts:all,time:true,fm}}
+    all.forEach((p,i)=>{const q=all[i-1];p.d=q?{f:p.c.f-q.c.f,o:p.c.o-q.c.o}:{f:0,o:0};const M=s=>+s.slice(0,2)*60+ +s.slice(3);p.gap=!!q&&M(p.x)-M(q.x)>12});return{pts:all,time:true,gap:all.some(p=>p.gap),fm}}
   const n={'5':5,'20':20,'60':60}[flTab]||20,rows=(F.daily||[]).slice(-n);if(!rows.length)return{empty:true,fm};const c={p:0,f:0,o:0};
   return{pts:rows.map(r=>{c.p+=r.p||0;c.f+=r.f||0;c.o+=r.o||0;return{x:r.d,c:{...c},d:{f:r.f||0,o:r.o||0}}}),fm}}
 function fitFlowLg(){const l=document.querySelector('#ixFlow .lg');if(!l)return;let f=14;l.style.fontSize='';while(l.scrollWidth>l.clientWidth+1&&f>8){f-=.5;l.style.fontSize=f+'px'}}
@@ -1188,17 +1190,19 @@ function renderFlow(){requestAnimationFrame(fitFlowLg);const sec=$('ixFlow'),m=i
   const P=S2.pts,N=P.length,W=330,top=10,h=120,bt=top+h+24,bh=56,H=bt+bh+18,tm=s=>+s.slice(0,2)*60+ +s.slice(3,5),X=S2.time?(i=>6+(tm(P[i].x)-540)/390*(W-46)):(i=>6+i*(W-46)/Math.max(1,N-1));
   const all=[0];P.forEach(p=>all.push(p.c.p,p.c.f,p.c.o));const mx=Math.max(...all),mn=Math.min(...all),Y=v=>top+(mx-v)/((mx-mn)||1)*h;
   let g=`<line x1="6" x2="${W-40}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${W-36}" y="${(Y(0)+3).toFixed(1)}">0</text>`;
-  ['p','f','o'].forEach(k=>{g+=`<polyline fill="none" stroke="${col(k)}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${P.map((p,i)=>X(i).toFixed(1)+','+Y(p.c[k]).toFixed(1)).join(' ')}"/>`});
-  const bm=Math.max(1,...P.map(p=>Math.max(Math.abs(p.d.f),Math.abs(p.d.o)))),bw=Math.max(1.4,Math.min(10,(W-46)/(S2.time?80:N)/2.6));
+  ['p','f','o'].forEach(k=>{const pt=i=>X(i).toFixed(1)+','+Y(P[i].c[k]).toFixed(1);let run=[pt(0)];const put=()=>{if(run.length>1)g+=`<polyline fill="none" stroke="${col(k)}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${run.join(' ')}"/>`;else if(run.x)g+=`<circle cx="${run[0].split(',')[0]}" cy="${run[0].split(',')[1]}" r="2" fill="${col(k)}"/>`};
+    // 기록이 없는 구간은 실제 흐름처럼 보이지 않게 흐린 점선으로
+    for(let i=1;i<N;i++){if(P[i].gap){put();g+=`<line x1="${X(i-1).toFixed(1)}" y1="${Y(P[i-1].c[k]).toFixed(1)}" x2="${X(i).toFixed(1)}" y2="${Y(P[i].c[k]).toFixed(1)}" stroke="${col(k)}" stroke-width="1.4" stroke-dasharray="2 4" opacity=".45"/>`;run=[pt(i)];run.x=1}else run.push(pt(i))}put()});
+  const bm=Math.max(1,...P.map(p=>p.gap?0:Math.max(Math.abs(p.d.f),Math.abs(p.d.o)))),bw=Math.max(1.4,Math.min(10,(W-46)/(S2.time?80:N)/2.6));
   g+=`<text x="6" y="${bt-7}">${S2.time?'구간별':'하루'} 순매수 (외국인·기관)</text><line x1="6" x2="${W-40}" y1="${bt+bh/2}" y2="${bt+bh/2}" stroke="var(--line)"/>`;
-  P.forEach((p,i)=>{if(S2.time&&i===0)return;[['f',-1],['o',1]].forEach(([k,dx])=>{const v=p.d[k],hh=Math.abs(v)/bm*bh/2;g+=`<rect x="${(X(i)+dx*bw*.6-bw/2).toFixed(1)}" y="${(v>0?bt+bh/2-hh:bt+bh/2).toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" fill="${col(k)}" opacity=".8" rx="1"/>`})});
+  P.forEach((p,i)=>{if((S2.time&&i===0)||p.gap)return;[['f',-1],['o',1]].forEach(([k,dx])=>{const v=p.d[k],hh=Math.abs(v)/bm*bh/2;g+=`<rect x="${(X(i)+dx*bw*.6-bw/2).toFixed(1)}" y="${(v>0?bt+bh/2-hh:bt+bh/2).toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" fill="${col(k)}" opacity=".8" rx="1"/>`})});
   const lbl=S2.time?[['09:00',0],['12:00',1],['15:30',2]]:[[P[0].x,0],[P[Math.floor((N-1)/2)].x,1],[P[N-1].x,2]];
   lbl.forEach(([x,j])=>{const px=S2.time?6+(tm(x)-540)/390*(W-46):X(j===0?0:j===1?Math.floor((N-1)/2):N-1),t=S2.time?x:`${+x.slice(4,6)}.${+x.slice(6,8)}`;g+=`<text x="${px.toFixed(1)}" y="${H-2}" text-anchor="${j===0?'start':j===2?'end':'middle'}">${t}</text>`});
   const sel=flX!=null&&flX<N?flX:N-1;if(flX!=null&&flX<N)g+=`<line x1="${X(sel).toFixed(1)}" x2="${X(sel).toFixed(1)}" y1="${top}" y2="${top+h}" stroke="var(--ink)" stroke-width="1" opacity=".35"/>`;
   const p=P[sel],dl=x=>S2.time?x:`${+x.slice(4,6)}.${+x.slice(6,8)}`;
   const lg=['f','o','p'].map(k=>`<div><i style="background:${col(k)}"></i>${FLC[k][0]} <b class="${p.c[k]>0?'up':p.c[k]<0?'dn':''}">${S2.fm(p.c[k])}</b></div>`).join('');
   const nt=S2.time?(sel===N-1?`09:00 ~ ${p.x} 누적 · 장중 잠정치`:`09:00 ~ ${p.x} 누적 · 이 구간 외국인 ${S2.fm(p.d.f)} 기관 ${S2.fm(p.d.o)}`)+'':(sel===N-1?`${dl(P[0].x)} ~ ${dl(p.x)} 누적`:`${dl(P[0].x)} ~ ${dl(p.x)} 누적 · 그날 외국인 ${S2.fm(p.d.f)} 기관 ${S2.fm(p.d.o)}`);
-  sec.innerHTML=`<div class="hd"><b>매매동향</b><div class="tabs">${tabs}</div></div><div class="lg">${lg}</div><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" id="flSv">${g}</svg><div class="nt">${nt}${F.err?` · ${esc(F.err)}`:''}</div>`;
+  sec.innerHTML=`<div class="hd"><b>매매동향</b><div class="tabs">${tabs}</div></div><div class="lg">${lg}</div><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" id="flSv">${g}</svg><div class="nt">${nt}${S2.gap?'<br>흐린 점선은 기록이 없는 구간이에요':''}${F.err?` · ${esc(F.err)}`:''}</div>`;
   const sv=$('flSv'),pick=e=>{const r=sv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;let bi=0,bd=1e9;P.forEach((_,i)=>{const d=Math.abs(X(i)-x);if(d<bd){bd=d;bi=i}});if(bi!==flX){flX=bi;renderFlow()}};
   sv.addEventListener('pointerdown',pick);sv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')pick(e)});}
 $('ixFlow').addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(b){flTab=b.dataset.ft;flX=null;renderFlow()}});

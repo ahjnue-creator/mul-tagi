@@ -557,22 +557,47 @@ async function flow(m, token, env, ctx) {
   await sleep(60);
   try { now = await flowNow(m, token, env); } catch (e) { err += (err ? ' / ' : '') + '장중: ' + String(e.message || e); }
   let samples = [];
-  if (env.FLOW) { try { samples = JSON.parse(await env.FLOW.get(`flow:${ymd(kstNow())}:${m}`) || '[]'); } catch (e) {} }
+  try { const d = await box(env, 'flow:' + m); if (d && d.d === ymd(kstNow())) samples = d.a; } catch (e) {}
   const body = { ok: true, t: Date.now(), daily, now, samples, err };
   ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=30' } })));
   return body;
 }
-// (선택) Cloudflare KV를 FLOW 이름으로 연결하면 장중 5분마다 매매동향을 기록해 하루 흐름을 빈틈없이 보여 줌
-async function sampleFlow(env, ctx) {
-  if (!env.FLOW || !env.APP_KEY) return;
-  const k = kstNow(), hm = k.toISOString().slice(11, 16), wd = k.getUTCDay();
-  if (wd === 0 || wd === 6 || hm < '09:00' || hm > '15:45') return;
+// 서버 안에서만 쓰는 작은 저장칸 (기기 연동과 같은 Durable Object. 이름이 달라서 /sync 주소로는 읽을 수 없다)
+async function box(env, name, val) {
+  if (!env.SYNC) return null;
+  const st = env.SYNC.get(env.SYNC.idFromName('box:' + name));
+  if (val !== undefined) { await st.fetch('https://do/box', { method: 'PUT', body: JSON.stringify(val) }); return val; }
+  return (await st.fetch('https://do/box', { method: 'PATCH' })).json();
+}
+// 예약 실행에서는 토큰을 저장칸에 두고 다시 쓴다 (실행할 때마다 새로 발급하지 않도록)
+async function cronToken(env, ctx) {
+  const t = await box(env, 'token');
+  if (t && t.exp > Date.now() + 600e3) return t.token;
   const token = await getToken(env, ctx);
+  await box(env, 'token', { token, exp: Date.now() + 6 * 3600e3 });
+  return token;
+}
+// 평일 장중 1분마다 매매동향 누적값을 기록해 하루 흐름을 보여 준다
+async function sampleFlow(env, ctx) {
+  if (!env.SYNC || !env.APP_KEY) return;
+  const k = kstNow(), hm = k.toISOString().slice(11, 16), wd = k.getUTCDay(), d = ymd(k);
+  if (wd === 0 || wd === 6 || hm < '09:01' || hm > '15:45') return;
+  const token = await cronToken(env, ctx);
+  let hol = await box(env, 'holiday');
+  if (!hol || hol.d !== d) {   // 휴장일은 하루 한 번만 확인
+    let open = true;
+    try { const b = await kisGet('/uapi/domestic-stock/v1/quotations/chk-holiday', 'CTCA0903R', { BASS_DT: d, CTX_AREA_NK: '', CTX_AREA_FK: '' }, token, env); const o = (b.output || []).find(o => o && o.bass_dt === d); if (o) open = o.opnd_yn === 'Y'; } catch (e) {}
+    hol = await box(env, 'holiday', { d, open });
+  }
+  if (!hol.open) return;
   for (const m of ['kospi', 'kosdaq']) {
     try {
       const n = await flowNow(m, token, env); if (!n) continue;
-      const key = `flow:${ymd(k)}:${m}`, arr = JSON.parse(await env.FLOW.get(key) || '[]');
-      arr.push(n); await env.FLOW.put(key, JSON.stringify(arr.slice(-200)), { expirationTtl: 3 * 86400 });
+      const p = { t: n.t, f: n.f, o: n.o, p: n.p }, id = x => x ? [x.f, x.o, x.p].join() : '';
+      let doc = await box(env, 'flow:' + m);
+      if (!doc || doc.d !== d) doc = { d, a: [], prev: doc && doc.a.length ? doc.a[doc.a.length - 1] : null };
+      if (!doc.a.length && id(p) === id(doc.prev)) continue;   // 아직 어제 값이 나오는 경우
+      doc.a.push(p); await box(env, 'flow:' + m, doc);
     } catch (e) {}
     await sleep(100);
   }
@@ -602,6 +627,8 @@ export class SyncStore {
   constructor(state) { this.state = state; }
   async fetch(req) {
     const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json' } });
+    if (req.method === 'PATCH') return J((await this.state.storage.get('box')) || null);
+    if (req.method === 'PUT') { await this.state.storage.put('box', await req.json()); return J({ ok: true }); }
     const cur = (await this.state.storage.get('doc')) || { ver: 0, blob: '', at: 0 };
     if (req.method === 'GET') return J({ ok: true, ver: cur.ver, blob: cur.blob, at: cur.at });
     let b; try { b = await req.json(); } catch (e) { return J({ ok: false, error: '잘못된 요청' }, 400); }
