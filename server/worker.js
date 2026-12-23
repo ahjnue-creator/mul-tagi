@@ -179,9 +179,36 @@ async function usOffBars(S, excd, sym, token, env) {
   if (!last) { if (S.sess === 'day') { await sleep(80); all = await get(excd); } last = all[all.length - 1] || null; }
   return { rows, last };
 }
+// 애프터마켓(뉴욕 16~20시)부터 다음 프리마켓 전까지: 현재가 조회가 중간에 멈추는 일이 있어 1분봉의 마지막 가격을 쓴다
+const AFT = new Map();
+function usLastClose() {   // 가장 최근 평일 16:00(뉴욕)의 절대 시각(분). 정규장·프리마켓 중이면 0
+  const now = Date.now(), f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(now)), g = t => f.find(x => x.type === t).value;
+  const w = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(g('weekday')), m = +g('hour') * 60 + +g('minute'), wk = w > 0 && w < 6;
+  if (wk && m >= 240 && m < 960) return 0;
+  let back = wk && m >= 960 ? 0 : 1;
+  while ([0, 6].includes((w - back + 14) % 7)) back++;
+  return Math.floor(now / 60000) - m + 960 - back * 1440;
+}
+async function withAfter(q, excd, sym, token, env) {
+  const close = q.error || !DAY_EX[excd] ? 0 : usLastClose();
+  if (!close) return q;
+  const k = `${excd}:${sym}`; let c = AFT.get(k);
+  if (!c || c.close !== close || Date.now() - c.at > 15000) {
+    let p = 0;
+    try {
+      const b = await kisGet('/uapi/overseas-price/v1/quotations/inquire-time-itemchartprice', 'HHDFS76950200', { AUTH: '', EXCD: excd, SYMB: sym, NMIN: '1', PINC: '1', NEXT: '', NREC: '10', FILL: '', KEYB: '' }, token, env);
+      const o = (b.output2 || []).filter(o => o && o.kymd && o.khms && N(o.last)).sort((a, z) => a.kymd + a.khms < z.kymd + z.khms ? 1 : -1)[0];
+      if (o) { const t = o.kymd + o.khms, a = Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(8, 10) - 9, +t.slice(10, 12)) / 60000; if (a > close && a <= close + 245) p = N(o.last); }
+    } catch (e) { if (!c || c.close !== close) return isLimit(e) ? { error: '조회가 너무 많아요', code: 'EGW00201' } : q; p = c.p; }
+    c = { at: Date.now(), close, p }; AFT.set(k, c);
+  }
+  if (!c.p || c.p === q.usd) return q;
+  const diffUsd = q.base ? c.p - q.base : 0;
+  return { ...q, usd: c.p, price: c.p * q.fx, diffUsd, diff: diffUsd * q.fx, rate: q.base ? diffUsd / q.base * 100 : 0, aft: 1 };
+}
 async function overseasNow(excd, sym, token, env) {
   const k = `${excd}:${sym}`;
-  if (!DAY_EX[excd] || !usDayMarket() || (NO_DAY.get(k) || 0) > Date.now()) return overseas(excd, sym, token, env);
+  if (!DAY_EX[excd] || !usDayMarket() || (NO_DAY.get(k) || 0) > Date.now()) return withAfter(await overseas(excd, sym, token, env), excd, sym, token, env);
   // 전일 종가·환율은 본장 시세 기준 (1분 동안 기억)
   let r = REG_Q.get(k);
   if (!r || Date.now() - r.at > 60000) {
@@ -192,7 +219,7 @@ async function overseasNow(excd, sym, token, env) {
   const d = await overseas(DAY_EX[excd], sym, token, env);
   if (d.error && /EGW00201|초당/.test(`${d.code} ${d.error}`)) return d;
   // 데이마켓에서 거래되지 않거나 아직 거래가 없으면 본장(애프터마켓) 시세 그대로, 3분 뒤 다시 확인
-  if (d.error || !d.usd || !d.tvol) { NO_DAY.set(k, Date.now() + 180e3); return r.q; }
+  if (d.error || !d.usd || !d.tvol) { NO_DAY.set(k, Date.now() + 180e3); return withAfter(r.q, excd, sym, token, env); }
   const { fx, base } = r.q, diffUsd = base ? d.usd - base : 0;
   return { ...r.q, price: d.usd * fx, usd: d.usd, diffUsd, diff: diffUsd * fx, rate: base ? diffUsd / base * 100 : 0, day: 1 };
 }
