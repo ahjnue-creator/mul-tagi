@@ -544,7 +544,7 @@ async function flowDaily(m, token, env) {
   const c = FLOWM[m], d = ymd(kstNow());
   const b = await kisGet('/uapi/domestic-stock/v1/quotations/inquire-investor-daily-by-market', 'FHPTJ04040000', { FID_COND_MRKT_DIV_CODE: 'U', FID_INPUT_ISCD: c.iscd, FID_INPUT_DATE_1: d, FID_INPUT_ISCD_1: c.mk, FID_INPUT_DATE_2: d, FID_INPUT_ISCD_2: c.iscd }, token, env);
   const out = Array.isArray(b.output) ? b.output : Array.isArray(b.output1) ? b.output1 : Array.isArray(b.output2) ? b.output2 : [];
-  return out.filter(r => r && r.stck_bsop_date && fpick(r, 'frgn') != null).map(r => ({ d: r.stck_bsop_date, f: fpick(r, 'frgn'), o: fpick(r, 'orgn'), p: fpick(r, 'prsn') })).sort((a, b) => a.d < b.d ? -1 : 1).slice(-60);
+  return out.filter(r => r && r.stck_bsop_date && fpick(r, 'frgn') != null).map(r => ({ d: r.stck_bsop_date, f: fpick(r, 'frgn'), o: fpick(r, 'orgn'), p: fpick(r, 'prsn') })).sort((a, b) => a.d < b.d ? -1 : 1).slice(-400);
 }
 async function flowNow(m, token, env) {
   let lastErr = '';
