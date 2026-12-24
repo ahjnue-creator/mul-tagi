@@ -40,13 +40,22 @@ function json(body, status, headers) {
   });
 }
 
+// 토큰은 메모리 → 캐시 → 저장칸 순서로 찾고, 없을 때만 새로 발급한다 (예약 실행과 앱이 같은 토큰을 쓰도록 저장칸에서 공유).
+// 한투가 토큰이 만료·무효라고 답하면 그 토큰을 버리고 새로 발급한다 (1분에 한 번까지)
+let TOK = null, BADTOK = '', REISS = 0, TOKP = null;
+const tokErr = b => /EGW0012[1-3]/.test(String((b && (b.msg_cd || b.code)) || '')) || /(만료|유효하지).{0,8}token/i.test(String((b && (b.msg1 || b.error)) || ''));
+const usable = t => t && t.token && t.token !== BADTOK && t.exp > Date.now() + 60_000;
 async function getToken(env, ctx) {
-  const cache = caches.default;
-  const hit = await cache.match(TOKEN_KEY);
-  if (hit) {
-    const t = await hit.json();
-    if (t.exp > Date.now() + 60_000) return t.token;
-  }
+  if (usable(TOK)) return TOK.token;
+  if (!TOKP) TOKP = newToken(env, ctx).finally(() => { TOKP = null; });
+  return TOKP;
+}
+async function newToken(env, ctx) {
+  const hit = await caches.default.match(TOKEN_KEY);
+  if (hit) { const t = await hit.json(); if (usable(t)) { TOK = t; return t.token; } }
+  try { const t = await box(env, 'token'); if (usable(t)) { TOK = t; return t.token; } } catch (e) {}
+  if (BADTOK && Date.now() - REISS < 60_000) return BADTOK;
+  REISS = Date.now();
   const r = await fetch(`${KIS}/oauth2/tokenP`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
@@ -54,9 +63,13 @@ async function getToken(env, ctx) {
   });
   const b = await r.json().catch(() => ({}));
   if (!b.access_token) throw new Error('토큰 발급 실패: ' + (b.error_description || b.msg1 || r.status));
+  if (b.access_token === BADTOK) BADTOK = '';
   const ttl = Math.max(600, (Number(b.expires_in) || 86400) - 600);
-  const t = { token: b.access_token, exp: Date.now() + ttl * 1000 };
-  ctx.waitUntil(cache.put(TOKEN_KEY, new Response(JSON.stringify(t), { headers: { 'Cache-Control': `max-age=${ttl}` } })));
+  const t = TOK = { token: b.access_token, exp: Date.now() + ttl * 1000 };
+  ctx.waitUntil(Promise.all([
+    caches.default.put(TOKEN_KEY, new Response(JSON.stringify(t), { headers: { 'Cache-Control': `max-age=${ttl}` } })),
+    box(env, 'token', t),
+  ].map(p => p.catch(() => {}))));
   return t.token;
 }
 
@@ -98,7 +111,7 @@ async function price(code, token, env) {
 async function price0(code, token, env) {
   if ((NO_UN.get(code) || 0) > Date.now()) return price1(code, 'J', token, env);
   const r = await price1(code, 'UN', token, env);
-  if (r.error && /EGW00201|초당/.test(`${r.code} ${r.error}`)) return r;
+  if (r.error && (tokErr(r) || /EGW00201|초당/.test(`${r.code} ${r.error}`))) return r;
   if (r.error || !r.price) { NO_UN.set(code, Date.now() + 3600e3); return price1(code, 'J', token, env); }
   return r;
 }
@@ -117,6 +130,7 @@ async function price1(code, mkt, token, env) {
     },
   });
   const b = await r.json().catch(() => ({}));
+  if (tokErr(b)) BADTOK = token;
   if (b.rt_cd !== '0' || !b.output) return { error: b.msg1 || `HTTP ${r.status}`, code: b.msg_cd || '' };
   const o = b.output, n = k => Number(o[k]);
   return {
@@ -141,6 +155,7 @@ async function overseas(excd, sym, token, env) {
     },
   });
   const b = await r.json().catch(() => ({}));
+  if (tokErr(b)) BADTOK = token;
   if (b.rt_cd !== '0' || !b.output) return { error: b.msg1 || `HTTP ${r.status}`, code: b.msg_cd || '' };
   const o = b.output, n = k => Number(o[k]) || 0;
   const last = n('last'), base = n('base'), fx = n('t_rate') || n('p_rate');
@@ -217,7 +232,7 @@ async function overseasNow(excd, sym, token, env) {
     r = { at: Date.now(), q }; REG_Q.set(k, r);
   }
   const d = await overseas(DAY_EX[excd], sym, token, env);
-  if (d.error && /EGW00201|초당/.test(`${d.code} ${d.error}`)) return d;
+  if (d.error && (tokErr(d) || /EGW00201|초당/.test(`${d.code} ${d.error}`))) return d;
   // 데이마켓에서 거래되지 않거나 아직 거래가 없으면 본장(애프터마켓) 시세 그대로, 3분 뒤 다시 확인
   if (d.error || !d.usd || !d.tvol) { NO_DAY.set(k, Date.now() + 180e3); return withAfter(r.q, excd, sym, token, env); }
   const { fx, base } = r.q, diffUsd = base ? d.usd - base : 0;
@@ -234,6 +249,7 @@ async function kisGet(path, tr, params, token, env) {
     const r = await fetch(u, { headers: { 'Content-Type': 'application/json; charset=utf-8', authorization: `Bearer ${token}`, appkey: env.APP_KEY, appsecret: env.APP_SECRET, tr_id: tr, custtype: 'P' } });
     const b = await r.json().catch(() => ({}));
     if (b.rt_cd === '0') return b;
+    if (tokErr(b)) BADTOK = token;
     if (!/EGW00201|초당/.test(`${b.msg_cd} ${b.msg1}`)) throw new Error(b.msg1 || `HTTP ${r.status}`);
     await sleep(200 + i * 300);
   }
@@ -569,20 +585,12 @@ async function box(env, name, val) {
   if (val !== undefined) { await st.fetch('https://do/box', { method: 'PUT', body: JSON.stringify(val) }); return val; }
   return (await st.fetch('https://do/box', { method: 'PATCH' })).json();
 }
-// 예약 실행에서는 토큰을 저장칸에 두고 다시 쓴다 (실행할 때마다 새로 발급하지 않도록)
-async function cronToken(env, ctx) {
-  const t = await box(env, 'token');
-  if (t && t.exp > Date.now() + 600e3) return t.token;
-  const token = await getToken(env, ctx);
-  await box(env, 'token', { token, exp: Date.now() + 6 * 3600e3 });
-  return token;
-}
 // 평일 장중 1분마다 매매동향 누적값을 기록해 하루 흐름을 보여 준다
 async function sampleFlow(env, ctx) {
   if (!env.SYNC || !env.APP_KEY) return;
   const k = kstNow(), hm = k.toISOString().slice(11, 16), wd = k.getUTCDay(), d = ymd(k);
   if (wd === 0 || wd === 6 || hm < '09:01' || hm > '15:45') return;
-  const token = await cronToken(env, ctx);
+  const token = await getToken(env, ctx);
   let hol = await box(env, 'holiday');
   if (!hol || hol.d !== d) {   // 휴장일은 하루 한 번만 확인
     let open = true;
@@ -729,14 +737,19 @@ export default {
 
     try {
       const t0 = Date.now();
-      const token = await getToken(env, ctx);
+      let token = await getToken(env, ctx);
       const tk = Date.now() - t0;
-      const items = {};
+      const items = {}, one = c => withRetry(() => c.includes(':') ? overseasNow(...c.split(':'), token, env) : price(c, token, env));
       // 동시에 조회하되 시작 시각을 100ms씩 어긋나게 해서 초당 호출 제한을 넘지 않게 한다
       await Promise.all(codes.map(async (c, i) => {
         if (i) await sleep(i * 100);
-        items[c] = await withRetry(() => c.includes(':') ? overseasNow(...c.split(':'), token, env) : price(c, token, env));
+        items[c] = await one(c);
       }));
+      // 토큰이 무효가 됐으면 새 토큰으로 바로 다시 조회한다
+      if (codes.some(c => tokErr(items[c]))) {
+        const nt = await getToken(env, ctx);
+        if (nt !== token) { token = nt; for (const c of codes) if (tokErr(items[c])) items[c] = await one(c); }
+      }
       return json({ ok: true, t: Date.now(), items, ms: Date.now() - t0, tk, colo: (req.cf && req.cf.colo) || '' }, 200, h);
     } catch (e) {
       return json({ ok: false, error: String(e.message || e) }, 502, h);
