@@ -1184,8 +1184,8 @@ function flSeries(m){const F=FL[m]||{},fm=v=>(v>0?'+':v<0?'-':'')+Math.round(Mat
 function fitFlowLg(){const l=document.querySelector('#ixFlow .lg');if(!l)return;let f=14;l.style.fontSize='';while(l.scrollWidth>l.clientWidth+1&&f>8){f-=.5;l.style.fontSize=f+'px'}}
 // 보이는 구간: 오늘은 분(540~930), 기간 탭은 일수. 옆으로 밀어 이동하고 두 손가락으로 확대·축소한다 (종목 차트와 같은 방식)
 const FLV={};const flDef=()=>flTab==='T'?180:{'5':5,'20':20,'60':60}[flTab]||20;
-// v.mo: 과거로 밀 수 있는 최대 길이. 오늘 탭은 가장 최근 기록이 오른쪽 끝에 오고, 09:00까지 밀 수 있다
-function flView(total,last){const T=flTab==='T',v=FLV[flTab]||(FLV[flTab]={len:flDef(),off:0}),mx=T?390:Math.max(1,total),mn=Math.min(mx,T?30:5);v.max=mx;v.min=mn;const len=Math.max(mn,Math.min(mx,v.len)),end=T?Math.max(540+len,Math.min(930,last+3)):0;v.mo=T?end-540-len:mx-len;v.off=Math.max(0,Math.min(v.mo,v.off));return{len,off:v.off,pan:v.mo>.01,end}}
+// v.mo: 과거로 밀 수 있는 최대 길이, v.mi: 최신 지점을 지나 왼쪽으로 더 밀 수 있는 길이(오른쪽이 비어 보임). 오늘 탭은 가장 최근 기록이 오른쪽 끝에 오고, 09:00까지 밀 수 있다
+function flView(total,last){const T=flTab==='T',v=FLV[flTab]||(FLV[flTab]={len:flDef(),off:0}),mx=T?390:Math.max(1,total),mn=Math.min(mx,T?30:5);v.max=mx;v.min=mn;const len=Math.max(mn,Math.min(mx,v.len)),end=T?Math.max(540+len,Math.min(930,last+3)):0;v.mo=T?end-540-len:mx-len;v.mi=-len*.6;v.off=Math.max(v.mi,Math.min(v.mo,v.off));return{len,off:v.off,end}}
 function renderFlow(){requestAnimationFrame(fitFlowLg);const sec=$('ixFlow'),m=ixKey;const on=m==='kospi'||m==='kosdaq';sec.hidden=!on;if(!on)return;
   const mono=document.documentElement.classList.contains('mono'),col=k=>mono?FLC[k][2]:FLC[k][1],S2=flSeries(m),F=FL[m]||{};
   const tabs=[['T','오늘'],['5','5일'],['20','20일'],['60','60일']].map(([k,l])=>`<button type="button" data-ft="${k}" class="${flTab===k?'on':''}">${l}</button>`).join('');
@@ -1210,8 +1210,8 @@ function renderFlow(){requestAnimationFrame(fitFlowLg);const sec=$('ixFlow'),m=i
   P.forEach((p,i)=>{if(i<lo||i>hi||(T&&i===0)||p.gap||(!T&&(i<a-.4||i>b+.4)))return;[['f',-1],['o',1]].forEach(([k,dx])=>{const v=p.d[k],hh=Math.abs(v)/bm*bh/2;g+=`<rect x="${(X(i)+dx*bw*.6-bw/2).toFixed(1)}" y="${(v>0?bt+bh/2-hh:bt+bh/2).toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" fill="${col(k)}" opacity=".8" rx="1"/>`})});
   g+=`</g><text x="6" y="${bt-7}">${T?'구간별':'하루'} 순매수 (외국인·기관)</text><line x1="6" x2="${W-40}" y1="${bt+bh/2}" y2="${bt+bh/2}" stroke="var(--line)"/>`;
   const dl=x=>T?x:`${+x.slice(4,6)}.${+x.slice(6,8)}`,hmS=v=>{v=Math.round(v);return `${String(v/60|0).padStart(2,'0')}:${String(v%60).padStart(2,'0')}`};
-  const lbl=T?[a,V.len>389?720:(a+b)/2,b].map(v=>[6+(v-a)/(b-a)*PW,hmS(v)]):[i0,(i0+i1)>>1,i1].map(i=>[X(i),dl(P[i].x)]);
-  lbl.forEach(([px,t],j)=>{if(j&&!T&&i1===i0)return;g+=`<text x="${px.toFixed(1)}" y="${H-2}" text-anchor="${j===0?'start':j===2?'end':'middle'}">${t}</text>`});
+  const lbl=T?(e=>[a,V.len>389&&a<541&&b<931?720:(a+e)/2,e])(Math.min(b,930)).map(v=>[6+(v-a)/(b-a)*PW,hmS(v)]):[i0,(i0+i1)>>1,i1].map(i=>[X(i),dl(P[i].x)]);
+  lbl.forEach(([px,t],j)=>{if(!T&&(j&&i1===i0||j===1&&i1-i0<2))return;g+=`<text x="${px.toFixed(1)}" y="${H-2}" text-anchor="${j===0?'start':j===2?'end':'middle'}">${t}</text>`});
   let sel=i1;if(flX!=null){let bd=1e9;for(let i=i0;i<=i1;i++){const d=Math.abs(X(i)-flX);if(d<bd){bd=d;sel=i}}g+=`<line x1="${X(sel).toFixed(1)}" x2="${X(sel).toFixed(1)}" y1="${top}" y2="${bt+bh}" stroke="var(--ink)" stroke-width="1" opacity=".35"/>`;['p','f','o'].forEach(k=>g+=`<circle cx="${X(sel).toFixed(1)}" cy="${Y(P[sel].c[k]).toFixed(1)}" r="3.2" fill="${col(k)}" stroke="var(--card)" stroke-width="1.5"/>`)}
   const p=P[sel],lg=['f','o','p'].map(k=>`<div><i style="background:${col(k)}"></i>${FLC[k][0]} <b class="${p.c[k]>0?'up':p.c[k]<0?'dn':''}">${S2.fm(p.c[k])}</b></div>`).join('');
   const nt=T?(flX==null&&sel===N-1?`09:00 ~ ${p.x} 누적 · 장중 잠정치`:`09:00 ~ ${p.x} 누적 · 이 구간 외국인 ${S2.fm(p.d.f)} 기관 ${S2.fm(p.d.o)}`):`${dl(P[i0].x)} ~ ${dl(p.x)} 누적`+(flX==null?'':` · 그날 외국인 ${S2.fm(p.d.f)} 기관 ${S2.fm(p.d.o)}`);
@@ -1221,7 +1221,7 @@ function renderFlow(){requestAnimationFrame(fitFlowLg);const sec=$('ixFlow'),m=i
 let flRAF=0;const flReq=()=>{if(!flRAF)flRAF=requestAnimationFrame(()=>{flRAF=0;if(view==='ixd')renderFlow()})};
 function flBind(sv,W,PW){const Q=new Map();let g=null;
   // SVG는 비율을 지켜 가운데에 그려지므로 실제 배율로 좌표를 바꾼다
-  const px=e=>{const m=$('flSv').getScreenCTM();return m?(e.clientX-m.e)/m.a:0},V=()=>FLV[flTab],len=()=>Math.max(V().min,Math.min(V().max,V().len)),can=()=>V().mo>.01;
+  const px=e=>{const m=$('flSv').getScreenCTM();return m?(e.clientX-m.e)/m.a:0},V=()=>FLV[flTab],len=()=>Math.max(V().min,Math.min(V().max,V().len)),can=()=>V().mo-V().mi>.01;
   sv.addEventListener('pointerdown',e=>{if(!V())return;const x=px(e);Q.set(e.pointerId,x);try{sv.setPointerCapture(e.pointerId)}catch(_){}
     if(Q.size===2){clearTimeout(g?.t);const [p1,p2]=[...Q.values()],l=len(),mid=(p1+p2)/2;g={m:'pinch',d:Math.max(20,Math.abs(p1-p2)),len:l,r:Math.max(0,Math.min(1,(6+PW-mid)/PW)),off:V().off};flX=null;flReq();return}
     g={m:'',x,cy:e.clientY,off:V().off,mouse:e.pointerType==='mouse'};g.t=setTimeout(()=>{if(g&&!g.m){g.m='cross';flX=x;try{navigator.vibrate?.(8)}catch(_){}flReq()}},g.mouse?0:280)});
@@ -1230,13 +1230,13 @@ function flBind(sv,W,PW){const Q=new Map();let g=null;
     if(g.m==='pinch'){if(Q.size<2)return;const [p1,p2]=[...Q.values()],v=V();v.len=Math.max(v.min,Math.min(v.max,g.len*g.d/Math.max(20,Math.abs(p1-p2))));v.off=g.off+(g.len-v.len)*g.r;flReq();return}
     const dx=x-g.x,dy=e.clientY-g.cy;
     if(!g.m||(g.mouse&&g.m==='cross'&&Math.abs(dx)>4)){if(Math.abs(dx)>4&&Math.abs(dx)>Math.abs(dy)){clearTimeout(g.t);g.m=can()?'pan':'cross';if(g.m==='pan')flX=null}else if(Math.abs(dy)>8&&!g.m){clearTimeout(g.t);g=null;return}}
-    if(g.m==='pan'){V().off=Math.max(0,Math.min(V().mo,g.off+dx/PW*len()));flReq()}else if(g.m==='cross'){flX=x;flReq()}});
-  const up=e=>{Q.delete(e.pointerId);if(Q.size)return;clearTimeout(g?.t);if(g&&(g.m==='pan'||g.m==='pinch')&&flTab!=='T'&&V()){const v=V();v.len=Math.round(len());v.off=Math.max(0,Math.min(v.max-v.len,Math.round(v.off)))}g=null;if(e.pointerType!=='mouse'||e.type==='pointercancel')flX=null;flReq()};
+    if(g.m==='pan'){V().off=Math.max(V().mi,Math.min(V().mo,g.off+dx/PW*len()));flReq()}else if(g.m==='cross'){flX=x;flReq()}});
+  const up=e=>{Q.delete(e.pointerId);if(Q.size)return;clearTimeout(g?.t);if(g&&(g.m==='pan'||g.m==='pinch')&&flTab!=='T'&&V()){const v=V();v.len=Math.round(len());v.off=Math.max(Math.ceil(-v.len*.6),Math.min(v.max-v.len,Math.round(v.off)))}g=null;if(e.pointerType!=='mouse'||e.type==='pointercancel')flX=null;flReq()};
   sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',up);
   sv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!g){flX=null;flReq()}});
   sv.addEventListener('wheel',e=>{if(!V())return;e.preventDefault();const v=V();v.len=Math.max(v.min,Math.min(v.max,len()*(e.deltaY<0?.89:1.12)));flReq()},{passive:false});
   sv.addEventListener('dblclick',()=>{delete FLV[flTab];flReq()})}
-$('ixFlow').addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(b){if(flTab===b.dataset.ft){const v=FLV.T;if(flTab==='T'&&v&&(v.len<389)&&v.off<.5)FLV.T={len:390,off:0};else delete FLV[flTab]}flTab=b.dataset.ft;flX=null;renderFlow()}});
+$('ixFlow').addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(b){if(flTab===b.dataset.ft){const v=FLV.T;if(flTab==='T'&&v&&(v.len<389)&&Math.abs(v.off)<.5)FLV.T={len:390,off:0};else delete FLV[flTab]}flTab=b.dataset.ft;flX=null;renderFlow()}});
 function renderIxD(){if(view!=='ixd'||!ixKey)return;renderFlow();drawIxDaily();const x=(IX?.items||[]).find(i=>i.key===ixKey);const hd=$('ixHd');
   if(!x||x.error||!x.price){hd.innerHTML=`<div class="nm">${esc(x?.name||'')}</div><div class="pv"><span class="sk" style="width:180px;height:34px"></span></div>`;}
   else{const cl=x.diff>0?'up':x.diff<0?'dn':'',ar=x.diff>0?'▲':x.diff<0?'▼':'',u=ixKey==='usdkrw'?'원':'';const pv=hd.querySelector('.pv');
